@@ -7,6 +7,7 @@ import { NewsGrid } from "@/components/NewsGrid";
 import { DailyGospel } from "@/components/DailyGospel";
 import { Donations } from "@/components/Donations";
 import { getDailyGospel } from "@/lib/gospel";
+import { getRetreatStatus } from "@/lib/retreat";
 import { client } from '@/sanity/lib/client';
 import {
   newsQuery,
@@ -54,30 +55,43 @@ const fallbackPillars = [
 ];
 
 export default async function Home() {
-  const dailyGospel = await getDailyGospel();
-
-  // Buscar datos de Sanity
-  const sanityNews = await client.fetch(newsQuery);
-  const sanityCommunities = await client.fetch(communitiesQuery);
-  const sanityRetreat = await client.fetch(retreatQuery);
-  const sanitySaints = await client.fetch(saintsQuery);
-  const sanityPillars = await client.fetch(pillarsQuery);
-  const sanitySupplies = await client.fetch(suppliesQuery);
-  const sanityCoordinators = await client.fetch(coordinatorsQuery);
+  const [
+    dailyGospel,
+    sanityNews,
+    sanityCommunities,
+    sanityRetreat,
+    sanitySaints,
+    sanityPillars,
+    sanitySupplies,
+    sanityCoordinators,
+  ] = await Promise.all([
+    getDailyGospel(),
+    client.fetch(newsQuery),
+    client.fetch(communitiesQuery),
+    client.fetch(retreatQuery),
+    client.fetch(saintsQuery),
+    client.fetch(pillarsQuery),
+    client.fetch(suppliesQuery),
+    client.fetch(coordinatorsQuery),
+  ]);
 
   // Volver a datos estaticos si Sanity esta vacio
   const activeNews = sanityNews?.length > 0 ? sanityNews : fallbackNews;
   const activeCommunities = sanityCommunities?.length > 0 ? sanityCommunities : fallbackCommunities;
-  const activeRetreat = sanityRetreat || fallbackRetreat;
+  const retreat = sanityRetreat || fallbackRetreat;
   const activeSaints = sanitySaints?.length > 0 ? sanitySaints : fallbackSaints;
   const activePillars = sanityPillars?.length > 0 ? sanityPillars : fallbackPillars;
   const activeSupplies = sanitySupplies?.length > 0 ? sanitySupplies : fallbackSupplies;
   const activeCoordinators = sanityCoordinators?.length > 0 ? sanityCoordinators : fallbackCoordinators;
 
+  // Si la fecha ya pasó, las inscripciones se muestran cerradas aunque en Sanity sigan abiertas
+  const retreatStatus = getRetreatStatus(retreat);
+  const activeRetreat = { ...retreat, open: retreatStatus === 'open' };
+
   return (
     <>
       <Hero retreatInfo={activeRetreat} />
-      <NextRetreat retreatInfo={activeRetreat} />
+      <NextRetreat retreatInfo={activeRetreat} status={retreatStatus} />
       <Pillars pillars={activePillars} />
       <Communities communities={activeCommunities} />
       <SaintsGrid saints={activeSaints} />

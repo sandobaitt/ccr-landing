@@ -1,174 +1,104 @@
 'use client';
 
-import { useState, useEffect, ReactNode } from 'react';
-import { motion, useMotionValue, useTransform } from 'framer-motion';
+import { useRef, useState, type ReactNode } from 'react';
+import { LazyMotion, MotionConfig, useMotionValue, useTransform, type PanInfo } from 'framer-motion';
+import * as m from 'framer-motion/m';
+
+const loadFeatures = () => import('@/lib/motion-features').then((mod) => mod.default);
+
+const FLICK_SPEED = 500; // px/s: un gesto rápido alcanza aunque sea corto
+const VISIBLE_CARDS = 3;
+const cardSpring = { type: 'spring', stiffness: 260, damping: 24 } as const;
 
 interface CardRotateProps {
   children: ReactNode;
   onSendToBack: () => void;
   sensitivity: number;
-  disableDrag?: boolean;
 }
 
-function CardRotate({ children, onSendToBack, sensitivity, disableDrag = false }: CardRotateProps) {
+function CardRotate({ children, onSendToBack, sensitivity }: CardRotateProps) {
   const x = useMotionValue(0);
-  const y = useMotionValue(0);
   const rotateY = useTransform(x, [-100, 100], [-60, 60]);
+  // Hacia dónde sale volando la carta (0 = está en la pila)
+  const [exit, setExit] = useState<-1 | 0 | 1>(0);
+  const dragged = useRef(false);
 
-  function handleDragEnd(_: unknown, info: { offset: { x: number; y: number } }) {
-    if (Math.abs(info.offset.x) > sensitivity || Math.abs(info.offset.y) > sensitivity) {
-      onSendToBack();
-    } else {
-      x.set(0);
-      y.set(0);
-    }
-  }
-
-  if (disableDrag) {
-    return (
-      <motion.div className="absolute w-full h-full cursor-pointer" style={{ x: 0, y: 0 }}>
-        {children}
-      </motion.div>
-    );
+  function handleDragEnd(_: unknown, { offset, velocity }: PanInfo) {
+    const isFlick = Math.abs(velocity.x) > FLICK_SPEED && Math.sign(velocity.x) === Math.sign(offset.x);
+    if (isFlick || Math.abs(offset.x) > sensitivity) setExit(offset.x > 0 ? 1 : -1);
   }
 
   return (
-    <motion.div
-      className="absolute w-full h-full cursor-grab active:cursor-grabbing select-none"
-      style={{ x, rotateY, WebkitUserDrag: 'none', userSelect: 'none' } as any}
-      drag="x"
-      dragConstraints={{ left: 0, right: 0 }}
+    <m.div
+      className="absolute w-full h-full cursor-grab active:cursor-grabbing select-none touch-pan-y"
+      style={{ x, rotateY }}
+      drag={exit === 0 ? 'x' : false}
+      dragSnapToOrigin
       dragElastic={0.6}
+      dragConstraints={{ left: 0, right: 0 }}
+      dragTransition={{ bounceStiffness: 400, bounceDamping: 28 }}
+      onPointerDown={() => { dragged.current = false; }}
+      onDragStart={() => { dragged.current = true; }}
       onDragEnd={handleDragEnd}
-      draggable={false}
-      onDragStart={(e) => e.preventDefault()}
+      // Soltar la carta después de arrastrarla no cuenta como click
+      onClickCapture={(e) => { if (dragged.current) e.stopPropagation(); }}
+      animate={exit === 0 ? { opacity: 1 } : { x: exit * 340, opacity: 0 }}
+      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+      onAnimationComplete={() => {
+        if (exit === 0) return;
+        onSendToBack();
+        x.set(0);
+        setExit(0);
+      }}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }
 
 interface StackProps {
-  randomRotation?: boolean;
+  cards: ReactNode[];
+  /** Distancia en px a partir de la cual la carta se descarta */
   sensitivity?: number;
-  cards?: ReactNode[];
-  animationConfig?: { stiffness: number; damping: number };
-  sendToBackOnClick?: boolean;
-  autoplay?: boolean;
-  autoplayDelay?: number;
-  pauseOnHover?: boolean;
-  mobileClickOnly?: boolean;
-  mobileBreakpoint?: number;
 }
 
-export default function Stack({
-  randomRotation = false,
-  sensitivity = 200,
-  cards = [],
-  animationConfig = { stiffness: 260, damping: 20 },
-  sendToBackOnClick = false,
-  autoplay = false,
-  autoplayDelay = 3000,
-  pauseOnHover = false,
-  mobileClickOnly = false,
-  mobileBreakpoint = 768
-}: StackProps) {
-  const [isMobile, setIsMobile] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+/** Pila de cartas que se descartan deslizando. La última del orden queda arriba. */
+export default function Stack({ cards, sensitivity = 80 }: StackProps) {
+  const [order, setOrder] = useState(() => cards.map((_, i) => i));
 
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < mobileBreakpoint);
-    };
+  // Si cambia la cantidad de cartas, se vuelve al orden original
+  if (order.length !== cards.length) setOrder(cards.map((_, i) => i));
 
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, [mobileBreakpoint]);
-
-  const shouldDisableDrag = mobileClickOnly && isMobile;
-  const shouldEnableClick = sendToBackOnClick || shouldDisableDrag;
-
-  const [stack, setStack] = useState(() => {
-    if (cards.length) {
-      return cards.map((content: ReactNode, index: number) => ({ id: index + 1, content }));
-    } else {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    if (cards.length) {
-      // eslint-disable-next-line
-      setStack(cards.map((content: ReactNode, index: number) => ({ id: index + 1, content })));
-    }
-  }, [cards]);
-
-  const sendToBack = (id: number) => {
-    setStack((prev: { id: number; content: ReactNode }[]) => {
-      const newStack = [...prev];
-      const index = newStack.findIndex(card => card.id === id);
-      const [card] = newStack.splice(index, 1);
-      newStack.unshift(card);
-      return newStack;
-    });
-  };
-
-  useEffect(() => {
-    if (autoplay && stack.length > 1 && !isPaused) {
-      const interval = setInterval(() => {
-        const topCardId = stack[stack.length - 1].id;
-        sendToBack(topCardId);
-      }, autoplayDelay);
-
-      return () => clearInterval(interval);
-    }
-  }, [autoplay, autoplayDelay, stack, isPaused]);
+  const sendToBack = (id: number) => setOrder((prev) => [id, ...prev.filter((card) => card !== id)]);
 
   return (
-    <div
-      className="relative w-full h-full"
-      style={{ perspective: 600 }}
-      onMouseEnter={() => pauseOnHover && setIsPaused(true)}
-      onMouseLeave={() => pauseOnHover && setIsPaused(false)}
-    >
-      {stack.map((card: { id: number; content: ReactNode }, index: number) => {
-        // Optimización brutal para móviles (A36, etc): Solo renderizamos las 3 cartas superiores.
-        // Las que quedan debajo en la pila ni siquiera existen en el DOM, ahorrando muchísima GPU.
-        if (index < stack.length - 3) return null;
+    <LazyMotion features={loadFeatures} strict>
+      <MotionConfig reducedMotion="user">
+        <div className="relative w-full h-full" style={{ perspective: 600 }}>
+          {order.map((id, index) => {
+            const depth = order.length - 1 - index;
+            // Solo existen en el DOM las cartas de arriba: ahorra mucha GPU en celulares
+            if (depth >= VISIBLE_CARDS) return null;
 
-        // Usamos una fórmula determinista basada en el ID en lugar de Math.random() 
-        // para evitar el error de hidratación entre el Servidor y el Cliente (SSR mismatch).
-        const randomRotate = randomRotation ? ((card.id * 7) % 10) - 5 : 0;
-        
-        return (
-          <CardRotate
-            key={card.id}
-            onSendToBack={() => sendToBack(card.id)}
-            sensitivity={sensitivity}
-            disableDrag={shouldDisableDrag}
-          >
-            <motion.div
-              className="rounded-2xl overflow-hidden w-full h-full flex flex-col items-center justify-center bg-zinc-800 border border-zinc-700/50 shadow-xl"
-              onClick={() => shouldEnableClick && sendToBack(card.id)}
-              style={{ WebkitUserDrag: 'none', userSelect: 'none' } as any}
-              animate={{
-                rotateZ: (stack.length - index - 1) * 4 + randomRotate,
-                scale: 1 + index * 0.06 - stack.length * 0.06,
-                transformOrigin: '90% 90%'
-              }}
-              initial={false}
-              transition={{
-                type: 'spring',
-                stiffness: animationConfig.stiffness,
-                damping: animationConfig.damping
-              }}
-            >
-              {card.content}
-            </motion.div>
-          </CardRotate>
-        );
-      })}
-    </div>
+            // Rotación fija por carta (no Math.random) para que servidor y cliente coincidan
+            const tilt = (((id + 1) * 7) % 10) - 5;
+
+            return (
+              <CardRotate key={id} onSendToBack={() => sendToBack(id)} sensitivity={sensitivity}>
+                <m.div
+                  className="rounded-2xl overflow-hidden w-full h-full bg-zinc-800 border border-zinc-700/50 shadow-xl"
+                  style={{ transformOrigin: '90% 90%' }}
+                  initial={false}
+                  animate={{ rotateZ: depth * 4 + tilt, scale: 1 - (depth + 1) * 0.06 }}
+                  transition={cardSpring}
+                >
+                  {cards[id]}
+                </m.div>
+              </CardRotate>
+            );
+          })}
+        </div>
+      </MotionConfig>
+    </LazyMotion>
   );
 }

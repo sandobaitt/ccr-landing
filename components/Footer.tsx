@@ -1,5 +1,6 @@
 import { MapPin, Clock, AtSign, Globe, Bird } from 'lucide-react';
 import Link from 'next/link';
+import type { ElementType } from 'react';
 
 function LinkedinIcon({ className }: { className?: string }) {
   return (
@@ -56,7 +57,7 @@ function FacebookIcon({ className }: { className?: string }) {
   );
 }
 
-const platformIcons: Record<string, any> = {
+const platformIcons: Record<string, ElementType> = {
   Instagram: AtSign,
   Spotify: SpotifyIcon,
   TikTok: TiktokIcon,
@@ -101,7 +102,7 @@ export function Footer({ settings }: FooterProps) {
               const Icon = platformIcons[link.platform] || Globe;
               return (
                 <Link
-                  key={link._key || Math.random().toString()}
+                  key={link._key || link.url}
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"

@@ -186,8 +186,9 @@ class Title {
 class Media {
   constructor({
     geometry, gl, image, index, length, renderer, scene, screen, text,
-    viewport, bend, textColor, borderRadius = 0, font
+    viewport, bend, textColor, borderRadius = 0, font, onLoad
   }) {
+    this.onLoad = onLoad;
     this.extra = 0;
     this.geometry = geometry;
     this.gl = gl;
@@ -276,6 +277,7 @@ class Media {
     img.src = this.image;
     img.onload = () => {
       texture.image = img;
+      this.onLoad?.();
       this.program.uniforms.uImageSizes.value = [img.naturalWidth, img.naturalHeight];
     };
   }
@@ -289,6 +291,7 @@ class Media {
       text: this.text, textColor: this.textColor, font: this.font
     });
   }
+  /** Devuelve true si la foto pasó al otro extremo: su nueva posición se dibuja en el cuadro siguiente */
   update(scroll, direction) {
     this.plane.position.x = this.x - scroll.current - this.extra;
     const x = this.plane.position.x;
@@ -319,11 +322,14 @@ class Media {
     if (direction === 'right' && this.isBefore) {
       this.extra -= this.widthTotal;
       this.isBefore = this.isAfter = false;
+      return true;
     }
     if (direction === 'left' && this.isAfter) {
       this.extra += this.widthTotal;
       this.isBefore = this.isAfter = false;
+      return true;
     }
+    return false;
   }
   onResize({ screen, viewport } = {}) {
     if (screen) this.screen = screen;
@@ -357,8 +363,8 @@ class App {
     this.onResize();
     this.createGeometry();
     this.createMedias(items, bend, textColor, borderRadius, font);
-    this.update();
     this.addEventListeners();
+    this.observeVisibility();
   }
   createRenderer() {
     this.renderer = new Renderer({ alpha: true, antialias: true, dpr: Math.min(window.devicePixelRatio || 1, 2) });
@@ -375,7 +381,8 @@ class App {
     this.scene = new Transform();
   }
   createGeometry() {
-    this.planeGeometry = new Plane(this.gl, { heightSegments: 50, widthSegments: 100 });
+    // Las fotos son planas (sin ondulación): alcanza con un solo cuadrado
+    this.planeGeometry = new Plane(this.gl);
   }
   createMedias(items, bend = 1, textColor, borderRadius, font) {
     const defaultItems = [
@@ -399,7 +406,8 @@ class App {
         geometry: this.planeGeometry, gl: this.gl, image: data.image, index,
         length: this.mediasImages.length, renderer: this.renderer, scene: this.scene,
         screen: this.screen, text: data.text, viewport: this.viewport, bend,
-        textColor, borderRadius, font
+        textColor, borderRadius, font,
+        onLoad: () => { this.needsRender = true; }
       });
     });
   }
@@ -467,6 +475,7 @@ class App {
     this.scroll.target = this.scroll.target < 0 ? -item : item;
   }
   onResize() {
+    this.needsRender = true;
     this.screen = { width: this.container.clientWidth, height: this.container.clientHeight };
     this.renderer.setSize(this.screen.width, this.screen.height);
     this.camera.perspective({ aspect: this.screen.width / this.screen.height });
@@ -480,13 +489,26 @@ class App {
   }
   update() {
     this.scroll.current = lerp(this.scroll.current, this.scroll.target, this.scroll.ease);
-    const direction = this.scroll.current > this.scroll.last ? 'right' : 'left';
-    if (this.medias) {
-      this.medias.forEach(media => media.update(this.scroll, direction));
+    const isMoving = Math.abs(this.scroll.current - this.scroll.last) > 0.0005;
+    // Quieta y sin cambios no redibuja: la GPU descansa
+    if (isMoving || this.needsRender) {
+      const direction = this.scroll.current > this.scroll.last ? 'right' : 'left';
+      const wrapped = (this.medias || []).filter(media => media.update(this.scroll, direction));
+      this.renderer.render({ scene: this.scene, camera: this.camera });
+      this.scroll.last = this.scroll.current;
+      this.needsRender = wrapped.length > 0;
     }
-    this.renderer.render({ scene: this.scene, camera: this.camera });
-    this.scroll.last = this.scroll.current;
-    this.raf = window.requestAnimationFrame(this.update.bind(this));
+    this.raf = window.requestAnimationFrame(this.boundUpdate);
+  }
+  /** El bucle de animación corre solo mientras la galería está en pantalla */
+  observeVisibility() {
+    this.boundUpdate = this.update.bind(this);
+    this.needsRender = true;
+    this.observer = new IntersectionObserver(([entry]) => {
+      window.cancelAnimationFrame(this.raf);
+      if (entry.isIntersecting) this.raf = window.requestAnimationFrame(this.boundUpdate);
+    });
+    this.observer.observe(this.container);
   }
   addEventListeners() {
     this.boundOnResize = this.onResize.bind(this);
@@ -511,6 +533,7 @@ class App {
     this.container?.addEventListener('keydown', this.boundOnKeyDown);
   }
   destroy() {
+    this.observer?.disconnect();
     window.cancelAnimationFrame(this.raf);
     const target = this.container || window;
     window.removeEventListener('resize', this.boundOnResize);
@@ -526,6 +549,8 @@ class App {
     target.removeEventListener('touchend', this.boundOnTouchUp);
     if (this.renderer && this.renderer.gl && this.renderer.gl.canvas.parentNode) {
       this.renderer.gl.canvas.parentNode.removeChild(this.renderer.gl.canvas);
+      // Libera la memoria de video (se recrea al cambiar de tema)
+      this.renderer.gl.getExtension('WEBGL_lose_context')?.loseContext();
     }
     if (this.container) {
       this.container.removeEventListener('keydown', this.boundOnKeyDown);
@@ -566,7 +591,7 @@ export default function CircularGallery({
       ref={containerRef}
       tabIndex={0}
       role="region"
-      aria-label="Circular image gallery. Use left and right arrow keys to navigate."
+      aria-label="Galería de fotos de la comunidad. Usá las flechas izquierda y derecha para recorrerla."
     />
   );
 }

@@ -1,192 +1,150 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
-import { motion, useAnimation, useMotionValue } from 'framer-motion';
 
-type State = 'IDLE' | 'WALK_RIGHT' | 'WALK_LEFT' | 'WAVE' | 'HIDE'; // | 'SIT' | 'MATE' | 'BLESS';
+import { useEffect, useRef } from 'react';
 
+type State = 'idle' | 'walk' | 'wave';
+
+const WALK_SPEED = 45; // px por segundo
+const LEAVE_SPEED = 80;
+const FIRST_VISIT_DELAY = 2500;
+
+const random = (min: number, max: number) => min + Math.random() * (max - min);
+
+/**
+ * Mascota que recorre la pantalla. React la monta una sola vez: el paseo lo
+ * mueve la Web Animations API y los cuadros del sprite los cambia el CSS
+ * (motion.css), así que no hay re-renders mientras camina.
+ */
 export function RoamingChrist() {
-  const [state, setState] = useState<State>('HIDE');
-  const [isFlipped, setIsFlipped] = useState(false);
-  const [frame, setFrame] = useState(0);
-  const controls = useAnimation();
-  const x = useMotionValue(-100);
-  const isMounted = useRef(true);
-  const loopVersion = useRef(0);
-  const restartLoop = useRef<(() => void) | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const greetRef = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const frameTimer = setInterval(() => {
-      setFrame((prev) => prev + 1); 
-    }, 100);
-    return () => clearInterval(frameTimer);
+    const el = rootRef.current;
+    if (!el) return;
+
+    const sprite = el.firstElementChild as HTMLElement;
+    const width = el.offsetWidth;
+    const offLeft = -width - 40;
+    const offRight = () => window.innerWidth + 40;
+    const maxX = () => window.innerWidth - width;
+
+    let x = offLeft;
+    let walk: Animation | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const place = (to: number) => {
+      x = to;
+      el.style.transform = `translateX(${to}px)`;
+    };
+    const setState = (state: State) => {
+      el.dataset.state = state;
+    };
+    const face = (direction: 'left' | 'right') => {
+      sprite.style.transform = direction === 'left' ? 'scaleX(-1)' : '';
+    };
+    const later = (fn: () => void, ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(fn, ms);
+    };
+
+    /** Frena donde esté y cancela lo que tuviera pendiente */
+    const stop = () => {
+      clearTimeout(timer);
+      if (walk) {
+        place(new DOMMatrixReadOnly(getComputedStyle(el).transform).m41);
+        walk.onfinish = null;
+        walk.cancel();
+        walk = null;
+      }
+    };
+
+    const walkTo = (to: number, speed: number, then: () => void) => {
+      const start = x;
+      setState('walk');
+      face(to < start ? 'left' : 'right');
+      walk = el.animate(
+        [{ transform: `translateX(${start}px)` }, { transform: `translateX(${to}px)` }],
+        { duration: Math.max(1, (Math.abs(to - start) / speed) * 1000), easing: 'linear' }
+      );
+      place(to);
+      walk.onfinish = () => {
+        walk = null;
+        then();
+      };
+    };
+
+    const next = () => {
+      const isOutside = x < 0 || x > maxX();
+      const dice = Math.random();
+
+      if (isOutside) {
+        const fromLeft = Math.random() > 0.5;
+        place(fromLeft ? offLeft : offRight());
+        const steps = random(150, 350);
+        walkTo(fromLeft ? steps - width : maxX() - steps + width, WALK_SPEED, () => later(next, 200));
+      } else if (dice < 0.45) {
+        const steps = random(150, 350) * (Math.random() > 0.5 ? 1 : -1);
+        walkTo(Math.min(maxX(), Math.max(0, x + steps)), WALK_SPEED, () => later(next, 200));
+      } else if (dice < 0.9) {
+        setState(dice < 0.75 ? 'idle' : 'wave');
+        if (x > window.innerWidth - 100) face('left');
+        else if (x < 100) face('right');
+        later(next, random(2000, 5000));
+      } else {
+        const goRight = x > window.innerWidth / 2;
+        walkTo(goRight ? offRight() : offLeft, LEAVE_SPEED, () => {
+          setState('idle');
+          later(next, random(5000, 10000));
+        });
+      }
+    };
+
+    // Con movimiento reducido se queda quieta en un costado y solo saluda
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) {
+      place(16);
+      setState('idle');
+      greetRef.current = () => {
+        setState('wave');
+        later(() => setState('idle'), 3000);
+      };
+      return () => clearTimeout(timer);
+    }
+
+    greetRef.current = () => {
+      stop();
+      setState('wave');
+      later(next, 3000);
+    };
+
+    // En una pestaña que no se ve no gasta nada
+    const onVisibility = () => {
+      stop();
+      if (!document.hidden) later(next, 500);
+    };
+
+    place(offLeft);
+    later(next, FIRST_VISIT_DELAY);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
-  useEffect(() => {
-    isMounted.current = true;
-    
-    if (typeof window === 'undefined') return;
-    const spawnLeft = Math.random() > 0.5;
-    const startX = spawnLeft ? -100 : window.innerWidth + 100;
-    setIsFlipped(!spawnLeft);
-    x.set(startX);
-    controls.set({ x: startX });
-
-    const performAction = async (version: number) => {
-      if (!isMounted.current || version !== loopVersion.current) return;
-
-      const rand = Math.random();
-      let nextState: State;
-      
-      if (x.get() < -50 || x.get() > window.innerWidth + 50) {
-        nextState = x.get() <= 0 ? 'WALK_RIGHT' : 'WALK_LEFT';
-      } else {
-        if (rand < 0.45) nextState = Math.random() > 0.5 ? 'WALK_RIGHT' : 'WALK_LEFT';
-        else if (rand < 0.75) nextState = 'IDLE';
-        else if (rand < 0.90) nextState = 'WAVE';
-        else nextState = 'HIDE';
-      }
-
-      setState(nextState);
-
-      const charWidth = 64; 
-      const maxWidth = window.innerWidth - charWidth;
-
-      try {
-        if (nextState === 'WALK_RIGHT') {
-          setIsFlipped(false);
-          const distance = Math.random() * 200 + 150;
-          let targetX = x.get() + distance;
-          if (targetX > maxWidth) targetX = maxWidth; 
-          
-          const duration = Math.abs(targetX - x.get()) / 45;
-          await controls.start({ x: targetX, transition: { duration, ease: 'linear' } });
-        } 
-        else if (nextState === 'WALK_LEFT') {
-          setIsFlipped(true);
-          const distance = Math.random() * 200 + 150;
-          let targetX = x.get() - distance;
-          if (targetX < 0) targetX = 0; 
-          
-          const duration = Math.abs(targetX - x.get()) / 45;
-          await controls.start({ x: targetX, transition: { duration, ease: 'linear' } });
-        } 
-        else if (nextState === 'HIDE') {
-          const goRight = x.get() > window.innerWidth / 2;
-          setIsFlipped(!goRight);
-          const targetX = goRight ? window.innerWidth + 100 : -100;
-          const duration = Math.abs(targetX - x.get()) / 80;
-          await controls.start({ x: targetX, transition: { duration, ease: 'linear' } });
-          
-          if (version !== loopVersion.current) return;
-          await new Promise(res => setTimeout(res, Math.random() * 5000 + 5000));
-          if (version !== loopVersion.current) return;
-
-          const spawnLeft = Math.random() > 0.5;
-          const newStartX = spawnLeft ? -100 : window.innerWidth + 100;
-          setIsFlipped(!spawnLeft);
-          x.set(newStartX);
-          controls.set({ x: newStartX });
-        } 
-        else {
-          controls.stop();
-          
-          if (['WAVE', 'IDLE'].includes(nextState)) { 
-             if (x.get() > window.innerWidth - 100) {
-               setIsFlipped(true);
-             } else if (x.get() < 100) {
-               setIsFlipped(false);
-             }
-          }
-          await new Promise(res => setTimeout(res, Math.random() * 3000 + 2000));
-        }
-      } catch (error) {
-        // Ignorar errores de framer motion
-      }
-
-      // Si la versión sigue siendo la misma, continuamos el bucle
-      if (isMounted.current && version === loopVersion.current) {
-        setTimeout(() => performAction(version), 200);
-      }
-    };
-
-    // Función expuesta para reiniciar el ciclo de decisiones desde afuera (el click)
-    restartLoop.current = () => {
-      loopVersion.current++; // Invalida el bucle anterior, matándolo silenciosamente
-      const newVersion = loopVersion.current;
-      setTimeout(() => {
-        if (isMounted.current) performAction(newVersion);
-      }, 3000); // Retoma la toma de decisiones después de 3 segundos de saludar
-    };
-
-    const initTimer = setTimeout(() => performAction(loopVersion.current), 7000);
-
-    return () => {
-      isMounted.current = false;
-      loopVersion.current++; 
-      clearTimeout(initTimer);
-    };
-  }, [controls]);
-
-  let bgPositionY = '0%';
-  let bgPositionX = '0%';
-  let spriteUrl = "url('/jesus-sprite.png')";
-
-  if (state === 'WALK_RIGHT' || state === 'WALK_LEFT' || state === 'HIDE') {
-    spriteUrl = "url('/jesus-sprite.png')";
-    bgPositionY = '50%';
-    bgPositionX = `${(frame % 6) * 20}%`;
-  } else if (state === 'WAVE') {
-    spriteUrl = "url('/jesus-sprite.png')";
-    bgPositionY = '100%';
-    bgPositionX = `${(Math.floor(frame / 3) % 2) * 20}%`;
-  } else if (state === 'IDLE') {
-    spriteUrl = "url('/jesus-sprite.png')";
-    bgPositionY = '0%';
-    bgPositionX = '0%';
-  }
-  /*
-  else if (state === 'SIT') {
-    spriteUrl = "url('/jesus-nuevo-sprite.png')";
-    bgPositionY = '0%'; 
-    bgPositionX = `${(Math.floor(frame / 4) % 6) * 20}%`; 
-  } else if (state === 'BLESS') {
-    spriteUrl = "url('/jesus-nuevo-sprite.png')";
-    bgPositionY = '50%'; 
-    bgPositionX = `${(Math.floor(frame / 6) % 6) * 20}%`;
-  } else if (state === 'MATE') {
-    spriteUrl = "url('/jesus-nuevo-sprite.png')";
-    bgPositionY = '100%'; 
-    bgPositionX = `${(Math.floor(frame / 4) % 6) * 20}%`;
-  }
-  */
-
-  const handleTap = () => {
-    if (state === 'WAVE') return;
-
-    controls.stop();
-    setState('WAVE');
-
-    if (restartLoop.current) {
-      restartLoop.current();
-    }
-  };
-
   return (
-    <motion.div
-      className="fixed bottom-0 z-50 drop-shadow-md pb-2 cursor-pointer"
-      style={{ x }}
-      animate={controls}
-      onClick={handleTap}
+    <div
+      ref={rootRef}
+      aria-hidden="true"
+      data-state="idle"
+      onClick={() => greetRef.current()}
+      className="mascot fixed left-0 bottom-2 z-40 w-14 h-14 md:w-16 md:h-16 cursor-pointer drop-shadow-md"
+      style={{ transform: 'translateX(-200px)' }}
     >
-      <div 
-        className="w-14 h-14 md:w-16 md:h-16 bg-[length:600%_300%]"
-        style={{
-          backgroundImage: spriteUrl,
-          backgroundPosition: `${bgPositionX} ${bgPositionY}`,
-          transform: isFlipped ? 'scaleX(-1)' : 'scaleX(1)',
-          imageRendering: 'pixelated',
-        }}
-      />
-    </motion.div>
+      <div className="w-full h-full overflow-hidden">
+        <div className="mascot-sprite" />
+      </div>
+    </div>
   );
 }

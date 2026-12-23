@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Button } from "@/components/Button";
 
 export default function NotFound() {
@@ -9,10 +8,10 @@ export default function NotFound() {
         Sólo necesitamos centrar el contenido principal del error aquí.
       */}
       <div className="space-y-6 max-w-md">
-        <h1 className="text-8xl font-black text-ccr-accent font-outfit tracking-tighter">
+        <h1 className="text-8xl font-black text-ccr-accent font-display tracking-tighter">
           404
         </h1>
-        <h2 className="text-3xl font-bold font-outfit text-foreground">
+        <h2 className="text-3xl font-bold font-display text-foreground">
           ¡Uy! Te perdiste en el desierto.
         </h2>
         <p className="text-foreground/70 font-sans text-lg text-balance">
@@ -21,11 +20,9 @@ export default function NotFound() {
         </p>
         
         <div className="pt-4">
-          <Link href="/">
-            <Button variant="primary" size="lg" className="w-full sm:w-auto font-bold uppercase tracking-widest text-sm">
-              Volver al Inicio
-            </Button>
-          </Link>
+          <Button href="/" size="lg" className="w-full sm:w-auto uppercase tracking-widest text-sm">
+            Volver al Inicio
+          </Button>
         </div>
       </div>
     </div>

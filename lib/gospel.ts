@@ -27,7 +27,7 @@ export async function getDailyGospel(): Promise<GospelData> {
     }
 
     let textHtml = await textRes.text();
-    let refHtml = await refRes.text();
+    const refHtml = await refRes.text();
 
     // Limpiar el texto: la API devuelve un string con <br /> y algunas etiquetas HTML
     // 1. Remover el footer que empieza con "Extraído de la Biblia..."

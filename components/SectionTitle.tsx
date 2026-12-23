@@ -1,5 +1,4 @@
-import { ReactNode } from 'react';
-import ScrollFloat from './ScrollFloat/ScrollFloat';
+import type { ReactNode } from 'react';
 
 interface SectionTitleProps {
   title: string;
@@ -9,6 +8,12 @@ interface SectionTitleProps {
   className?: string;
 }
 
+const alignmentClasses = {
+  left: 'text-left items-start',
+  center: 'text-center items-center',
+  right: 'text-right items-end',
+};
+
 export function SectionTitle({
   title,
   subtitle,
@@ -16,29 +21,15 @@ export function SectionTitle({
   align = 'center',
   className = '',
 }: SectionTitleProps) {
-  const alignmentClasses = {
-    left: 'text-left items-start',
-    center: 'text-center items-center',
-    right: 'text-right items-end',
-  };
-
-  const titleColor = 'text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-pink-500 to-orange-500 bg-[length:200%_200%] animate-gradient';
-  const subtitleColor = 'text-zinc-600 dark:text-zinc-400 font-medium';
-
   return (
     <div className={`flex flex-col space-y-4 mb-6 md:mb-10 ${alignmentClasses[align]} ${className}`}>
-      <ScrollFloat
-        animationDuration={1}
-        ease="back.inOut(2)"
-        scrollStart="top bottom"
-        scrollEnd="top bottom-=30%"
-        stagger={0.03}
-        containerClassName={`text-2xl sm:text-3xl md:text-5xl font-black tracking-tight ${titleColor} drop-shadow-sm text-balance`}
-      >
+      {/* Se anima el título entero: si se mueven las letras por separado, el
+          texto con degradado (bg-clip-text) deja de pintarse en Chrome. */}
+      <h2 className="reveal font-display text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight pb-1 text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-pink-500 to-orange-500 text-balance">
         {title}
-      </ScrollFloat>
+      </h2>
       {subtitle && (
-        <p className={`text-base sm:text-lg max-w-2xl ${subtitleColor} text-balance`}>
+        <p className="text-base sm:text-lg max-w-2xl text-zinc-600 dark:text-zinc-400 font-medium text-balance">
           {subtitle}
         </p>
       )}

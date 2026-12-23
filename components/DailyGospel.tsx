@@ -1,6 +1,3 @@
-'use client';
-
-import { motion } from 'framer-motion';
 import { BookOpen } from 'lucide-react';
 import type { GospelData } from '@/lib/gospel';
 
@@ -10,14 +7,10 @@ interface DailyGospelProps {
 
 export function DailyGospel({ gospel }: DailyGospelProps) {
   return (
-    <section className="pt-16 pb-8 md:py-16 bg-transparent relative overflow-hidden">
+    <section className="pt-16 pb-8 md:py-16 bg-transparent relative overflow-clip">
       <div className="max-w-4xl mx-auto px-6 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="relative bg-gradient-to-br from-white/60 to-white/30 dark:from-zinc-900/80 dark:to-zinc-950/80 backdrop-blur-md border border-white/40 dark:border-zinc-800/50 rounded-3xl p-8 sm:p-12 shadow-[0_8px_32px_rgba(0,0,0,0.05)] text-center group overflow-hidden"
+        <div
+          className="reveal relative bg-gradient-to-br from-white/60 to-white/30 dark:from-zinc-900/80 dark:to-zinc-950/80 backdrop-blur-md border border-white/40 dark:border-zinc-800/50 rounded-3xl p-8 sm:p-12 shadow-[0_8px_32px_rgba(0,0,0,0.05)] text-center group overflow-hidden"
         >
           {/* Fondo decorativo */}
           <div className="absolute -top-12 -right-12 w-32 h-32 bg-ccr-pastel-lavender/30 dark:bg-violet-900/20 rounded-full blur-3xl group-hover:bg-ccr-pastel-lavender/50 dark:group-hover:bg-violet-900/40 transition-colors duration-700"></div>
@@ -44,7 +37,7 @@ export function DailyGospel({ gospel }: DailyGospelProps) {
               <div className="h-px w-8 bg-zinc-300 dark:bg-zinc-700"></div>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

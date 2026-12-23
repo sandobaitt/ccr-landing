@@ -1,99 +1,78 @@
-'use client';
-import { motion } from 'framer-motion';
-import { Button } from '@/components/Button';
+import type { CSSProperties } from 'react';
 import { Calendar, ChevronDown } from 'lucide-react';
-import Link from 'next/link';
-import BlurText from '@/components/BlurText';
-import { RetreatInfo } from '@/types/content';
+import { Button } from '@/components/Button';
+import type { RetreatInfo } from '@/types/content';
 
 interface HeroProps {
   retreatInfo: RetreatInfo;
 }
 
+const step = (i: number) => ({ '--i': i }) as CSSProperties;
+const orb = (color: string, x: string, y: string, time: string) =>
+  ({ '--orb': color, '--orb-x': x, '--orb-y': y, '--orb-time': time }) as CSSProperties;
+
 export function Hero({ retreatInfo }: HeroProps) {
   return (
-    <section className="relative w-full min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center px-6 pt-10 pb-32 bg-transparent">
-
-      {/* Fondo fijo */}
-
-      {/* Orbes detras del titulo principal animados */}
+    <section className="relative w-full min-h-[calc(100svh-4rem)] flex flex-col items-center justify-center px-6 pt-10 pb-32 bg-transparent">
+      {/* Orbes detrás del título: degradados radiales, sin filtros de blur */}
       <div className="absolute inset-0 z-0 pointer-events-none dark:mix-blend-screen opacity-50 dark:opacity-[0.15]">
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], x: [0, 100, 0], y: [0, -50, 0] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/4 left-1/4 w-[40vw] h-[40vw] max-w-[600px] max-h-[600px] bg-fuchsia-300 rounded-full blur-[100px]"
+        <div
+          className="hero-orb absolute top-[5%] left-[-25%] sm:top-[10%] sm:left-[10%] w-[120vw] h-[120vw] sm:w-[70vw] sm:h-[70vw] max-w-[850px] max-h-[850px] rounded-full"
+          style={orb('var(--color-fuchsia-300)', '80px', '-40px', '9s')}
         />
-        <motion.div
-          animate={{ scale: [1, 1.5, 1], x: [0, -100, 0], y: [0, 50, 0] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute top-1/3 right-1/4 w-[35vw] h-[35vw] max-w-[500px] max-h-[500px] bg-orange-300 rounded-full blur-[100px]"
+        <div
+          className="hero-orb absolute top-[20%] right-[-30%] sm:right-[8%] w-[120vw] h-[120vw] sm:w-[65vw] sm:h-[65vw] max-w-[750px] max-h-[750px] rounded-full"
+          style={orb('var(--color-orange-300)', '-80px', '40px', '11s')}
         />
-        <motion.div
-          animate={{ scale: [1, 1.3, 1], x: [0, 50, 0], y: [0, 100, 0] }}
-          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut", delay: 2 }}
-          className="absolute bottom-1/4 left-1/3 w-[45vw] h-[45vw] max-w-[700px] max-h-[700px] bg-rose-300 rounded-full blur-[120px]"
+        <div
+          className="hero-orb absolute bottom-[5%] left-[-15%] sm:bottom-[8%] sm:left-[18%] w-[130vw] h-[130vw] sm:w-[75vw] sm:h-[75vw] max-w-[950px] max-h-[950px] rounded-full"
+          style={orb('var(--color-rose-300)', '40px', '60px', '10s')}
         />
       </div>
 
       <div className="relative z-10 w-full max-w-4xl mx-auto flex flex-col items-center text-center space-y-8">
+        <h1 className="font-display text-[clamp(2.25rem,12vw,3.25rem)] sm:text-7xl md:text-8xl font-extrabold tracking-tight leading-[1.05] drop-shadow-sm">
+          <span
+            className="hero-in block w-fit mx-auto pb-2 text-transparent bg-clip-text bg-gradient-to-r from-violet-500 via-fuchsia-500 to-rose-500"
+            style={step(0)}
+          >
+            Crecer con
+          </span>{' '}
+          <span
+            className="hero-in block w-fit mx-auto pb-2 text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-red-500 to-orange-500"
+            style={step(1)}
+          >
+            Cristo Redentor
+          </span>
+        </h1>
 
-        <div className="flex flex-col items-center justify-center space-y-4">
-          <div className="text-5xl sm:text-6xl md:text-[5.5rem] font-bold font-serif tracking-tight leading-[1.05] flex flex-col items-center drop-shadow-sm">
-            <BlurText
-              text="Crecer con"
-              delay={150}
-              initialDelay={6.5}
-              animateBy="words"
-              direction="top"
-              className="flex justify-center text-transparent bg-clip-text bg-gradient-to-r from-violet-500 via-fuchsia-500 to-rose-500 pb-2 pr-2"
-            />
-            <BlurText
-              text="Cristo Redentor"
-              delay={250}
-              initialDelay={6.5}
-              animateBy="words"
-              direction="top"
-              className="flex justify-center text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-red-500 to-orange-500 pb-2 pr-2"
-            />
-          </div>
-        </div>
-
-        <motion.p
-          className="max-w-2xl text-lg sm:text-xl md:text-2xl text-zinc-700 dark:text-zinc-300 leading-relaxed font-medium"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 6.8 }}
+        <p
+          className="hero-in max-w-2xl text-lg sm:text-xl md:text-2xl text-zinc-700 dark:text-zinc-300 leading-relaxed font-medium text-pretty"
+          style={step(2)}
         >
           ¡Sumate a la mejor comunidad, crecer en espiritualidad y a ponerte en acción para llevar el amor de Cristo a todos lados!
-        </motion.p>
+        </p>
 
-        <motion.div
-          className="flex flex-col sm:flex-row flex-wrap w-full sm:w-auto items-center justify-center gap-4 pt-6"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 7.0 }}
+        <div
+          className="hero-in flex flex-col sm:flex-row flex-wrap w-full sm:w-auto items-center justify-center gap-4 pt-6"
+          style={step(3)}
         >
           {retreatInfo.open ? (
-            <a href="#retiro" className="w-full sm:w-auto">
-              <motion.div animate={{ scale: [1, 1.05, 1], boxShadow: ["0px 0px 0px rgba(244,63,94,0)", "0px 0px 20px rgba(244,63,94,0.6)", "0px 0px 0px rgba(244,63,94,0)"] }} transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }} className="rounded-full">
-                <Button size="lg" className="w-full sm:w-auto group shadow-lg shadow-red-200 text-base bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 border-none">
-                  Inscripciones abiertas 
-                  <ChevronDown className="w-5 h-5 ml-2 group-hover:translate-y-1 transition-transform" />
-                </Button>
-              </motion.div>
-            </a>
+            <div className="cta-pulse rounded-full w-full sm:w-auto">
+              <Button href="#retiro" size="lg" className="relative w-full sm:w-auto group text-base">
+                Inscripciones abiertas
+                <ChevronDown className="w-5 h-5 ml-2 group-hover:translate-y-1 transition-transform" />
+              </Button>
+            </div>
           ) : (
             <div title="Inscripciones próximamente" className="w-full sm:w-auto">
-              <Button size="lg" disabled className="w-full sm:w-auto group text-base opacity-70 cursor-not-allowed">
+              <Button size="lg" disabled className="w-full sm:w-auto text-base">
                 <Calendar className="w-5 h-5 mr-2" />
                 ¡Pronto abrimos inscripciones!
               </Button>
             </div>
           )}
-
-
-        </motion.div>
-
+        </div>
       </div>
     </section>
   );

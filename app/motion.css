@@ -1,0 +1,297 @@
+/*
+ * Animaciones del sitio. Reglas:
+ * - Solo se animan transform y opacity (no provocan repintado del layout).
+ * - Todo el movimiento vive dentro de prefers-reduced-motion: no-preference.
+ * - Los elementos se ven aunque el navegador no soporte la animación.
+ *
+ * Importante: los "reveal" usan view-timeline, que se engancha al contenedor
+ * con scroll más cercano. Por eso las secciones usan overflow-clip y no
+ * overflow-hidden: hidden crea un contenedor con scroll y rompe la animación.
+ */
+
+:root {
+  /* Lo que espera el hero mientras se ve la intro */
+  --intro-delay: 1.2s;
+}
+
+:root[data-intro='seen'],
+:root[data-intro='skip'] {
+  --intro-delay: 0s;
+}
+
+/* ------------------------------------------------------------------ */
+/* Intro: cruz redentorista -> CRISTO (1,5 s, una vez por sesión)       */
+/* ------------------------------------------------------------------ */
+
+/* Oculta por defecto (clase hidden): si este CSS faltara, la intro no tapa el sitio */
+.intro {
+  display: flex;
+  animation: intro-out 250ms ease 1.25s both;
+}
+
+:root[data-intro='seen'] .intro {
+  display: none;
+}
+
+:root[data-intro='skip'] .intro {
+  animation: intro-out 160ms ease both;
+}
+
+@keyframes intro-out {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
+
+.intro-symbols { animation: intro-symbols 800ms ease both; }
+.intro-cross { animation: intro-cross 400ms var(--ease-in-out) 600ms both; }
+.intro-bar { transform-box: fill-box; }
+.intro-bar-y { transform-origin: top; animation: intro-bar-y 450ms var(--ease-out) both; }
+.intro-bar-x { transform-origin: center; animation: intro-bar-x 350ms var(--ease-out) both; }
+.intro-word { animation: intro-word 400ms var(--ease-in-out) 600ms both; }
+.intro-letters { animation: intro-letters 350ms var(--ease-out) 700ms both; }
+.intro-line { animation: intro-letters 350ms var(--ease-out) both; }
+
+@keyframes intro-symbols {
+  0% { opacity: 0; }
+  30%, 65% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes intro-cross {
+  from { transform: translateY(-10px) scale(1.3); }
+  to { transform: translateY(4px) scale(0.55); }
+}
+
+@keyframes intro-bar-y { from { transform: scaleY(0); } }
+@keyframes intro-bar-x { from { transform: scaleX(0); } }
+
+/* La palabra arranca corrida para que la cruz quede centrada */
+@keyframes intro-word { from { transform: translateX(-0.9em); } }
+
+@keyframes intro-letters {
+  from { opacity: 0; transform: translate(var(--from-x, 0), var(--from-y, 0)); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Hero                                                                 */
+/* ------------------------------------------------------------------ */
+
+.hero-orb {
+  /* El punto intermedio imita la caída suave de un blur */
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--orb) 75%, transparent),
+    color-mix(in srgb, var(--orb) 28%, transparent) 50%,
+    transparent
+  );
+}
+
+@keyframes hero-in {
+  from { opacity: 0; transform: translateY(var(--hero-shift, 0)); }
+}
+
+.hero-in {
+  animation: hero-in 600ms var(--ease-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) both;
+}
+
+@keyframes orb-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(var(--orb-x), var(--orb-y)) scale(1.25); }
+}
+
+@keyframes cta-pulse {
+  50% { transform: scale(1.04); }
+}
+
+@keyframes cta-glow {
+  50% { opacity: 1; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Cinta de horarios                                                    */
+/* ------------------------------------------------------------------ */
+
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Mascota: hoja de sprites de 6 columnas x 3 filas                     */
+/* ------------------------------------------------------------------ */
+
+.mascot-sprite {
+  width: 600%;
+  height: 300%;
+  background: url('/jesus-sprite.png') 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.mascot[data-state='wave'] .mascot-sprite { transform: translate(-16.6667%, -66.6667%); }
+
+@keyframes mascot-walk {
+  from { transform: translate(0, -33.3333%); }
+  to { transform: translate(-100%, -33.3333%); }
+}
+
+@keyframes mascot-wave {
+  0%, 100% { transform: translate(0, -66.6667%); }
+  50% { transform: translate(-16.6667%, -66.6667%); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Ícono del cambio de tema                                             */
+/* ------------------------------------------------------------------ */
+
+@keyframes theme-icon-in {
+  from { opacity: 0; transform: translateY(60%) rotate(-30deg); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Modales (<dialog>): transiciones, así se pueden interrumpir          */
+/* ------------------------------------------------------------------ */
+
+.modal,
+.modal::backdrop {
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    transform 160ms var(--ease-out),
+    display 160ms allow-discrete,
+    overlay 160ms allow-discrete;
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+
+.modal[open],
+.modal[open]::backdrop {
+  opacity: 1;
+  transition-duration: 250ms;
+}
+
+@starting-style {
+  .modal[open],
+  .modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Movimiento: solo si la persona no pidió reducirlo                    */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  :root {
+    --hero-shift: 16px;
+  }
+
+  .hero-orb {
+    animation: orb-drift var(--orb-time) ease-in-out infinite alternate;
+  }
+
+  /* Tres pulsos para llamar la atención y después se queda quieto */
+  .cta-pulse {
+    position: relative;
+    animation: cta-pulse 1.4s ease-in-out calc(var(--intro-delay) + 900ms) 3;
+  }
+
+  .cta-pulse::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 24px 2px rgb(244 63 94 / 0.6);
+    opacity: 0;
+    animation: cta-glow 1.4s ease-in-out calc(var(--intro-delay) + 900ms) 3;
+  }
+
+  .marquee-track {
+    animation: marquee var(--marquee-time) linear infinite;
+  }
+
+  .marquee:hover .marquee-track,
+  .marquee:focus-visible .marquee-track {
+    animation-play-state: paused;
+  }
+
+  .mascot[data-state='walk'] .mascot-sprite { animation: mascot-walk 600ms steps(6) infinite; }
+  .mascot[data-state='wave'] .mascot-sprite { animation: mascot-wave 600ms steps(1) infinite; }
+
+  .theme-icon {
+    animation: theme-icon-in 250ms var(--ease-out);
+  }
+
+  .modal {
+    transform: translateY(16px) scale(0.96);
+  }
+
+  .modal[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .modal[open] {
+      transform: translateY(16px) scale(0.96);
+    }
+  }
+
+  /* Apariciones ligadas al scroll, sin JavaScript */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 22%;
+    }
+
+    /* Para grupos (grillas y carruseles): el grupo marca el ritmo y cada
+       hijo entra un poco después, según --i */
+    .reveal-group {
+      view-timeline: --reveal-group block;
+    }
+
+    .reveal-item {
+      animation: reveal linear both;
+      animation-timeline: --reveal-group;
+      animation-range: entry calc(var(--i, 0) * 12%) cover calc(20% + var(--i, 0) * 4%);
+    }
+
+    /* Línea que une las etapas del Camino CCR */
+    .path-line {
+      animation: path-draw linear both;
+      animation-timeline: --reveal-group;
+      animation-range: cover calc(24% + var(--i, 0) * 14%) cover calc(38% + var(--i, 0) * 14%);
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+    animation-timing-function: var(--ease-out);
+  }
+}
+
+@keyframes path-draw {
+  from { transform: scaleX(0); }
+}
+
+/* Con movimiento reducido no hay intro ni cinta en movimiento */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --intro-delay: 0s;
+  }
+
+  .intro {
+    display: none;
+  }
+
+  .marquee {
+    overflow-x: auto;
+  }
+}
