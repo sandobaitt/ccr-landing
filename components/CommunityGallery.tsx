@@ -73,7 +73,7 @@ export function CommunityGallery() {
 
       <ul
         aria-label="Fotos de la comunidad"
-        className="md:hidden flex gap-4 overflow-x-auto snap-x snap-mandatory -mx-6 px-6 pb-4 mb-8 hide-scrollbar"
+        className="md:hidden relative z-10 flex gap-4 overflow-x-auto snap-x snap-mandatory -mx-6 px-6 pb-4 mb-8 hide-scrollbar"
       >
         {galleryItems.map(({ image, text }) => (
           <li key={image} className="relative shrink-0 snap-center w-[78vw] max-w-[320px] aspect-[4/5] rounded-3xl overflow-hidden shadow-md bg-zinc-200 dark:bg-zinc-800">

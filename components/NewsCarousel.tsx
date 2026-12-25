@@ -24,7 +24,7 @@ export function NewsCarousel({ showArrows, children }: { showArrows: boolean; ch
           </button>
         </>
       )}
-      <div ref={trackRef} className="flex overflow-x-auto snap-x snap-mandatory gap-4 sm:gap-6 pb-8 -mx-6 px-6 hide-scrollbar">
+      <div ref={trackRef} className="relative z-10 flex overflow-x-auto snap-x snap-mandatory gap-4 sm:gap-6 pb-8 -mx-6 px-6 hide-scrollbar">
         {children}
       </div>
     </div>

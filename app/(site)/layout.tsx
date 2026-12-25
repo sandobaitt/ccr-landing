@@ -10,7 +10,6 @@ import { ScheduleTicker } from "@/components/ScheduleTicker";
 import { RoamingChrist } from "@/components/RoamingChrist";
 import { client } from "@/sanity/lib/client";
 import { socialLinksQuery, scheduleQuery } from "@/sanity/lib/queries";
-import Image from "next/image";
 
 import { Analytics } from "@vercel/analytics/react";
 
@@ -115,21 +114,11 @@ export default async function RootLayout({
         {/* Antes de pintar: arrancar arriba al recargar (salvo enlaces a una #sección) y decidir si va la intro */}
         <script dangerouslySetInnerHTML={{ __html: `${scrollScript}${introScript}` }} />
       </head>
-      <body className="antialiased min-h-screen bg-ccr-primary text-ccr-foreground flex flex-col font-sans">
+      <body className="relative antialiased min-h-screen bg-ccr-primary text-ccr-foreground flex flex-col font-sans">
         <BrandLoader />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
-          {/* Fondo fijo global, tipo marca de agua. Con display:none y carga diferida,
-              el navegador solo descarga el del tema activo. */}
-          <div className="fixed inset-0 z-[-1] w-full h-[100dvh] pointer-events-none flex items-center justify-center dark:hidden">
-            <div className="relative w-[300vw] max-w-none h-[300vw] sm:h-[1200px] opacity-15">
-              <Image src="/bg-light.webp" alt="" fill sizes="100vw" className="object-contain object-center" />
-            </div>
-          </div>
-          <div className="fixed inset-0 z-[-1] w-full h-[100dvh] pointer-events-none hidden dark:flex items-center justify-center">
-            <div className="relative w-[300vw] max-w-none h-[300vw] sm:h-[1200px] opacity-10">
-              <Image src="/bg-dark.jpg" alt="" fill sizes="100vw" className="object-contain object-center mix-blend-screen" />
-            </div>
-          </div>
+          {/* Fondo global, tipo marca de agua (ver globals.css) */}
+          <div aria-hidden="true" className="watermark" />
           <ScheduleTicker scheduleItems={sanitySchedule} />
           <Navbar />
           <main className="flex-1 flex flex-col overflow-x-clip">{children}</main>

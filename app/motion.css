@@ -7,6 +7,11 @@
  * Importante: los "reveal" usan view-timeline, que se engancha al contenedor
  * con scroll más cercano. Por eso las secciones usan overflow-clip y no
  * overflow-hidden: hidden crea un contenedor con scroll y rompe la animación.
+ *
+ * En celulares lo que más cuesta es juntar capas en la GPU. Una animación que
+ * termina con "both" o "forwards" sigue activa para siempre y separa en otra
+ * capa todo lo que viene después: las de entrada usan "backwards". Por lo mismo
+ * los carruseles llevan z-10: así se dibujan después del texto de su sección.
  */
 
 :root {
@@ -91,12 +96,12 @@
 }
 
 .hero-in {
-  animation: hero-in 600ms var(--ease-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) both;
+  animation: hero-in 600ms var(--ease-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) backwards;
 }
 
 /* "Redentor" aparece de izquierda a derecha, como si se escribiera */
 .hero-script {
-  animation: hero-in 500ms ease calc(var(--intro-delay) + var(--i, 0) * 80ms) both;
+  animation: hero-in 500ms ease calc(var(--intro-delay) + var(--i, 0) * 80ms) backwards;
 }
 
 @keyframes hero-write {
@@ -160,6 +165,19 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* Pila de santos: las cartas solo tienen capa propia en la GPU mientras */
+/* se mueven (data-moving lo pone y lo saca Stack.tsx)                   */
+/* ------------------------------------------------------------------ */
+
+.stack-face {
+  transform-origin: 90% 90%;
+}
+
+.stack[data-moving] :is(.stack-card, .stack-face) {
+  will-change: transform;
+}
+
+/* ------------------------------------------------------------------ */
 /* Ícono del cambio de tema                                             */
 /* ------------------------------------------------------------------ */
 
@@ -212,7 +230,7 @@
   }
 
   .hero-script {
-    animation: hero-write 700ms var(--ease-in-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) both;
+    animation: hero-write 700ms var(--ease-in-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) backwards;
   }
 
   /* En celular quedan quietos: son capas enormes y consumen aunque no se vean */
@@ -247,6 +265,17 @@
     animation-play-state: paused;
   }
 
+  .stack-face {
+    transition: transform 320ms var(--ease-out), opacity 320ms ease;
+  }
+
+  /* La carta nueva aparece de a poco en el fondo de la pila */
+  @starting-style {
+    .stack-face {
+      opacity: 0;
+    }
+  }
+
   .theme-icon {
     animation: theme-icon-in 250ms var(--ease-out);
   }
@@ -271,6 +300,15 @@
       animation: reveal linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 22%;
+    }
+
+    /* Marco de los títulos: acota hasta dónde se mueven (los 28px de "reveal").
+       Sin él, Chrome separa en otra capa todo lo que viene después del título */
+    @supports (overflow-clip-margin: 28px) {
+      .reveal-frame {
+        overflow: clip;
+        overflow-clip-margin: 28px;
+      }
     }
 
     /* Para grupos (grillas y carruseles): el grupo marca el ritmo y cada

@@ -57,7 +57,7 @@ export function Communities({ communities }: CommunitiesProps) {
 
         {/* Etapas del Retiro (Timeline) */}
         <div className="reveal-group mt-16 relative w-full">
-          <ol className="flex md:grid md:grid-cols-3 items-start gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory py-8 px-4 md:px-0 -mx-4 md:mx-0 hide-scrollbar">
+          <ol className="relative z-10 flex md:grid md:grid-cols-3 items-start gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory py-8 px-4 md:px-0 -mx-4 md:mx-0 hide-scrollbar">
             {stages.map((stage, idx) => (
               <li
                 key={stage.title}
@@ -93,7 +93,7 @@ export function Communities({ communities }: CommunitiesProps) {
           </SectionTitle>
 
           <div className="reveal-group">
-            <div className="flex flex-row md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-8 md:pb-0 px-4 -mx-4 md:px-0 md:mx-0 hide-scrollbar">
+            <div className="relative z-10 flex flex-row md:grid md:grid-cols-2 lg:grid-cols-4 gap-6 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-8 md:pb-0 px-4 -mx-4 md:px-0 md:mx-0 hide-scrollbar">
               {communities.map((comm, idx) => {
                 const Icon = iconMap[comm.icon] || Users;
                 return (

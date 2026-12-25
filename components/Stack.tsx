@@ -1,107 +1,179 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
-import { LazyMotion, MotionConfig, useMotionValue, useTransform, type PanInfo } from 'framer-motion';
-import * as m from 'framer-motion/m';
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
-const loadFeatures = () => import('@/lib/motion-features').then((mod) => mod.default);
-
-const FLICK_SPEED = 500; // px/s: un gesto rápido alcanza aunque sea corto
 const VISIBLE_CARDS = 3;
-const cardSpring = { type: 'spring', stiffness: 260, damping: 24 } as const;
+const LOCK = 8; // px antes de decidir si el gesto es horizontal
+const DISCARD = 80; // px a partir de los cuales la carta se descarta
+const FLICK_SPEED = 0.5; // px/ms: un gesto rápido alcanza aunque sea corto
+const REST_DELAY = 900; // ms sin tocarlas para que las cartas vuelvan a ser parte de la página
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
-interface CardRotateProps {
-  children: ReactNode;
-  onSendToBack: () => void;
-  sensitivity: number;
-}
+// Inclinación fija por carta (no al azar) para que servidor y cliente coincidan
+const TILTS = [4, -3, 0, 3, -4, -1, 2];
 
-function CardRotate({ children, onSendToBack, sensitivity }: CardRotateProps) {
-  const x = useMotionValue(0);
-  const rotateY = useTransform(x, [-100, 100], [-60, 60]);
-  // Hacia dónde sale volando la carta (0 = está en la pila)
-  const [exit, setExit] = useState<-1 | 0 | 1>(0);
-  const dragged = useRef(false);
+/** La carta sigue al dedo y gira apenas, como una hoja que se da vuelta */
+const dragPose = (x: number) =>
+  `perspective(600px) translateX(${x}px) rotateY(${Math.max(-35, Math.min(35, x * 0.25))}deg)`;
 
-  function handleDragEnd(_: unknown, { offset, velocity }: PanInfo) {
-    const isFlick = Math.abs(velocity.x) > FLICK_SPEED && Math.sign(velocity.x) === Math.sign(offset.x);
-    if (isFlick || Math.abs(offset.x) > sensitivity) setExit(offset.x > 0 ? 1 : -1);
-  }
-
-  return (
-    <m.div
-      className="absolute w-full h-full cursor-grab active:cursor-grabbing select-none touch-pan-y"
-      style={{ x, rotateY }}
-      drag={exit === 0 ? 'x' : false}
-      dragDirectionLock
-      dragSnapToOrigin
-      dragElastic={0.6}
-      dragConstraints={{ left: 0, right: 0 }}
-      dragTransition={{ bounceStiffness: 400, bounceDamping: 28 }}
-      onPointerDown={() => { dragged.current = false; }}
-      onDragStart={() => { dragged.current = true; }}
-      onDragEnd={handleDragEnd}
-      // Soltar la carta después de arrastrarla no cuenta como click
-      onClickCapture={(e) => { if (dragged.current) e.stopPropagation(); }}
-      animate={exit === 0 ? { opacity: 1 } : { x: exit * 340, opacity: 0 }}
-      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-      onAnimationComplete={() => {
-        if (exit === 0) return;
-        onSendToBack();
-        x.set(0);
-        setExit(0);
-      }}
-    >
-      {children}
-    </m.div>
-  );
+interface Drag {
+  id: number;
+  startX: number;
+  startY: number;
+  /** Desde dónde se la agarró, por si todavía estaba volviendo a su lugar */
+  from: number;
+  x: number;
+  time: number;
+  speed: number;
+  active: boolean;
 }
 
 interface StackProps {
   cards: ReactNode[];
-  /** Distancia en px a partir de la cual la carta se descarta */
-  sensitivity?: number;
 }
 
-/** Pila de cartas que se descartan deslizando. La última del orden queda arriba. */
-export default function Stack({ cards, sensitivity = 80 }: StackProps) {
+/**
+ * Pila de cartas que se descartan deslizando; la primera queda arriba.
+ *
+ * En reposo las cartas se dibujan junto con el resto de la página: al pasar
+ * por la sección no le cuestan nada extra a la GPU, que es lo que trababa los
+ * celulares. Recién cuando se arrastra una (data-moving, ver motion.css) pasan
+ * a tener capa propia, y la pierden al rato de soltarla.
+ */
+export default function Stack({ cards }: StackProps) {
   const [order, setOrder] = useState(() => cards.map((_, i) => i));
+  const [leaving, setLeaving] = useState<number[]>([]);
+  const stackRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<Drag | null>(null);
+  const dragged = useRef(false);
+  const rest = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Si cambia la cantidad de cartas, se vuelve al orden original
   if (order.length !== cards.length) setOrder(cards.map((_, i) => i));
 
-  const sendToBack = (id: number) => setOrder((prev) => [id, ...prev.filter((card) => card !== id)]);
+  const wake = () => {
+    clearTimeout(rest.current);
+    stackRef.current?.setAttribute('data-moving', '');
+  };
+  const settle = () => {
+    clearTimeout(rest.current);
+    rest.current = setTimeout(() => stackRef.current?.removeAttribute('data-moving'), REST_DELAY);
+  };
+
+  const handleDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    dragged.current = false;
+    // Todavía no se toca nada: si el gesto es vertical, el navegador desplaza la página solo
+    drag.current = {
+      id: event.pointerId, startX: event.clientX, startY: event.clientY,
+      from: 0, x: 0, time: event.timeStamp, speed: 0, active: false,
+    };
+  };
+
+  const handleMove = (event: PointerEvent<HTMLDivElement>) => {
+    const current = drag.current;
+    if (!current || event.pointerId !== current.id) return;
+    const card = event.currentTarget;
+    const moved = event.clientX - current.startX;
+
+    if (!current.active) {
+      const vertical = Math.abs(event.clientY - current.startY);
+      if (Math.max(Math.abs(moved), vertical) < LOCK) return;
+      if (vertical > Math.abs(moved)) {
+        drag.current = null;
+        return;
+      }
+      current.active = true;
+      dragged.current = true;
+      wake();
+      card.setPointerCapture(event.pointerId);
+      current.from = new DOMMatrixReadOnly(getComputedStyle(card).transform).m41;
+      card.getAnimations().forEach((animation) => animation.cancel());
+      // El arrastre arranca desde acá, así la carta no pega un salto
+      current.startX = event.clientX;
+      current.time = event.timeStamp;
+      card.style.transform = dragPose(current.from);
+      return;
+    }
+
+    const x = current.from + moved;
+    const elapsed = event.timeStamp - current.time;
+    if (elapsed > 0) current.speed = 0.6 * ((x - current.x) / elapsed) + 0.4 * current.speed;
+    current.x = x;
+    current.time = event.timeStamp;
+    card.style.transform = dragPose(x);
+  };
+
+  const handleEnd = (event: PointerEvent<HTMLDivElement>, id: number) => {
+    const current = drag.current;
+    if (!current || event.pointerId !== current.id) return;
+    drag.current = null;
+    if (!current.active) return;
+
+    const card = event.currentTarget;
+    const { x } = current;
+    // Si frenó el dedo antes de soltar, ya no es un gesto rápido
+    const speed = event.timeStamp - current.time > 80 ? 0 : current.speed;
+    const isFlick = Math.abs(speed) > FLICK_SPEED && Math.sign(speed) === Math.sign(x);
+    const discard = event.type !== 'pointercancel' && (isFlick || Math.abs(x) > DISCARD);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    card.style.transform = '';
+    // El click llega justo después de soltar: recién entonces deja de ignorarse
+    setTimeout(() => { dragged.current = false; });
+
+    if (!discard) {
+      if (!reduced) card.animate({ transform: [dragPose(x), dragPose(0)] }, { duration: 300, easing: EASE_OUT });
+      settle();
+      return;
+    }
+
+    const out = dragPose(Math.sign(x) * (card.offsetWidth + 60));
+    const exit = card.animate(
+      { transform: [dragPose(x), reduced ? dragPose(x) : out], opacity: [1, 0] },
+      { duration: 240, easing: EASE_OUT, fill: 'forwards' }
+    );
+    // Las de abajo suben ya mismo, mientras la descartada termina de irse
+    setLeaving((ids) => [...ids, id]);
+    setOrder((ids) => [...ids.filter((card) => card !== id), id]);
+    settle();
+    exit.finished.then(() => {
+      setLeaving((ids) => ids.filter((card) => card !== id));
+      exit.cancel();
+    }, () => {});
+  };
 
   return (
-    <LazyMotion features={loadFeatures} strict>
-      <MotionConfig reducedMotion="user">
-        <div className="relative w-full h-full" style={{ perspective: 600 }}>
-          {order.map((id, index) => {
-            const depth = order.length - 1 - index;
-            // Solo existen en el DOM las cartas de arriba: ahorra mucha GPU en celulares
-            if (depth >= VISIBLE_CARDS) return null;
+    <div ref={stackRef} className="stack relative w-full h-full">
+      {cards.map((card, id) => {
+        const depth = order.indexOf(id);
+        const isLeaving = leaving.includes(id);
+        // Solo existen en el DOM las cartas de arriba
+        if (depth >= VISIBLE_CARDS && !isLeaving) return null;
 
-            // Rotación fija por carta (no Math.random) para que servidor y cliente coincidan
-            const tilt = (((id + 1) * 7) % 10) - 5;
-
-            return (
-              <CardRotate key={id} onSendToBack={() => sendToBack(id)} sensitivity={sensitivity}>
-                <m.div
-                  // De la tercera carta solo asoma el borde: su foto se carga cuando sube un lugar
-                  className={`rounded-2xl overflow-hidden w-full h-full bg-zinc-800 border border-zinc-700/50 shadow-lg ${depth > 1 ? '[&_img]:hidden' : ''}`}
-                  // Cada carta en su propia capa: al arrastrar se mueve sin volver a dibujarse
-                  style={{ transformOrigin: '90% 90%', willChange: 'transform' }}
-                  initial={false}
-                  animate={{ rotateZ: depth * 4 + tilt, scale: 1 - (depth + 1) * 0.06 }}
-                  transition={cardSpring}
-                >
-                  {cards[id]}
-                </m.div>
-              </CardRotate>
-            );
-          })}
-        </div>
-      </MotionConfig>
-    </LazyMotion>
+        const pose = Math.min(depth, VISIBLE_CARDS - 1);
+        return (
+          <div
+            key={id}
+            className="stack-card absolute inset-0 cursor-grab active:cursor-grabbing select-none touch-pan-y touch-pinch-zoom"
+            style={{ zIndex: isLeaving ? VISIBLE_CARDS + 1 : VISIBLE_CARDS - pose }}
+            onPointerDown={handleDown}
+            onPointerMove={handleMove}
+            onPointerUp={(event) => handleEnd(event, id)}
+            onPointerCancel={(event) => handleEnd(event, id)}
+            // Soltar la carta después de arrastrarla no cuenta como click
+            onClickCapture={(event) => { if (dragged.current) event.stopPropagation(); }}
+          >
+            <div
+              // De la tercera carta solo asoma el borde: su foto se descarga, pero no se dibuja
+              className={`stack-face w-full h-full ${pose > 1 ? '[&_img]:invisible' : ''}`}
+              style={{ transform: `rotate(${pose * 4 + TILTS[id % TILTS.length]}deg) scale(${1 - (pose + 1) * 0.06})` }}
+            >
+              {card}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }

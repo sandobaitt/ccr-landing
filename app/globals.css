@@ -58,6 +58,51 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+/*
+ * Marca de agua. En pantallas táctiles es parte de la página y se desplaza con
+ * ella; con mouse queda fija detrás. No es un capricho: cualquier cosa fija detrás
+ * del contenido obliga al celular a mezclar varias pantallas enteras en cada
+ * cuadro, y era lo más caro de todo el sitio.
+ * Las imágenes ya vienen mezcladas con --ccr-primary (el logo al 15 % en claro y al
+ * 10 % en oscuro) en vez de usar opacity. Si cambia ese color hay que volver a
+ * generarlas desde public/bg-* con scripts/marca-de-agua.mjs.
+ */
+.watermark {
+  --mark: min(100vw, 1200px); /* lado del logo, que es cuadrado */
+  --mark-step: calc(var(--mark) * 2.16); /* *-phone.webp trae margen: queda un logo por pantalla */
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ccr-primary) url('./backgrounds/light-phone.webp') repeat-y;
+  background-position: center calc(50svh - var(--mark-step) / 2);
+  background-size: var(--mark) var(--mark-step);
+}
+
+.dark .watermark {
+  background-image: url('./backgrounds/dark-phone.webp');
+}
+
+@media (min-width: 640px) {
+  .watermark {
+    --mark-step: var(--mark);
+    background-image: url('./backgrounds/light.webp');
+  }
+
+  .dark .watermark {
+    background-image: url('./backgrounds/dark.webp');
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) {
+  .watermark {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100lvh;
+    background-repeat: no-repeat;
+  }
+}
+
 /* Hide scrollbar for Chrome, Safari and Opera */
 .hide-scrollbar::-webkit-scrollbar {
   display: none;

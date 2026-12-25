@@ -18,28 +18,29 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
 
   const cards = useMemo(
     () =>
-      [...saints].reverse().map((item) => {
+      saints.map((item) => {
         const open = () => {
           setSaint(item);
           setIsOpen(true);
         };
         return (
-          <div key={item._id || item.id || item.name} className="w-full h-full relative" onClick={open}>
+          <div key={item._id || item.id || item.name} className="w-full h-full relative rounded-2xl bg-zinc-800" onClick={open}>
             {item.imageUrl && (
               <Image
                 src={item.imageUrl}
                 alt={item.name}
                 fill
                 sizes="(max-width: 767px) 213px, 384px"
-                className="object-cover pointer-events-none select-none"
+                className="rounded-2xl object-cover pointer-events-none select-none"
                 draggable={false}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-900/40 to-transparent flex flex-col justify-end p-6">
-              <h3 className="font-bold text-2xl text-white mb-1" style={{ textShadow: '0px 2px 4px rgba(0,0,0,0.8)' }}>
+            {/* El degradado da el contraste del texto, sin sombras difuminadas: son caras de dibujar en celulares */}
+            <div className="absolute inset-0 rounded-2xl border border-zinc-700/50 bg-origin-border bg-gradient-to-t from-zinc-950 from-10% via-zinc-950/70 via-35% to-transparent to-70% flex flex-col justify-end p-6">
+              <h3 className="font-bold text-2xl text-white mb-1">
                 {item.name}
               </h3>
-              <p className="text-red-400 font-semibold" style={{ textShadow: '0px 1px 3px rgba(0,0,0,0.8)' }}>
+              <p className="text-red-400 font-semibold">
                 {item.title}
               </p>
               <div className="mt-4 flex items-center justify-between gap-3">
@@ -47,7 +48,7 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
                   Deslizá para descartar
                 </span>
                 {/* El click sube hasta la carta; como botón también funciona con teclado */}
-                <button type="button" className="shrink-0 whitespace-nowrap text-xs text-white bg-red-600 px-3 py-2 rounded-full font-bold shadow-lg">
+                <button type="button" className="shrink-0 whitespace-nowrap text-xs text-white bg-red-600 px-3 py-2 rounded-full font-bold">
                   Conocelo →
                 </button>
               </div>
@@ -71,8 +72,7 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
           </p>
         </div>
 
-        {/* En celular la pila deja margen a los costados para poder desplazar la página.
-            Sin animación de entrada: mover juntas tres cartas con foto traba el scroll. */}
+        {/* En celular la pila deja margen a los costados para poder desplazar la página */}
         <div className="flex justify-center items-center h-[420px] w-[min(300px,78vw)] sm:h-[500px] sm:w-full sm:max-w-sm mx-auto">
           <Stack cards={cards} />
         </div>

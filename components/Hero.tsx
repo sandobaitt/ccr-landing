@@ -15,7 +15,7 @@ export function Hero({ retreatInfo }: HeroProps) {
   return (
     <section className="relative w-full min-h-[calc(100svh-4rem)] flex flex-col items-center justify-center px-6 pt-10 pb-32 bg-transparent">
       {/* Orbes detrás del título: degradados radiales, sin filtros de blur */}
-      <div className="absolute inset-0 z-0 pointer-events-none dark:mix-blend-screen opacity-50 dark:opacity-[0.15]">
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-50 dark:opacity-[0.15]">
         <div
           className="hero-orb absolute top-[5%] left-[-25%] sm:top-[10%] sm:left-[10%] w-[120vw] h-[120vw] sm:w-[70vw] sm:h-[70vw] max-w-[850px] max-h-[850px] rounded-full"
           style={orb('var(--color-fuchsia-300)', '80px', '-40px', '9s')}
