@@ -46,7 +46,7 @@ export function NewsGrid({ newsItems }: NewsGridProps) {
                     src={item.imageUrl}
                     alt=""
                     fill
-                    sizes="320px"
+                    sizes="(max-width: 767px) 128px, 320px"
                     className="object-cover opacity-30 dark:opacity-50 group-hover:opacity-40 dark:group-hover:opacity-60 transition-opacity duration-300"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/50 to-white/20 dark:from-black/90 dark:via-black/50 dark:to-black/20" />

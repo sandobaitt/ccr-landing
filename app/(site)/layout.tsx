@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Outfit } from "next/font/google";
+import localFont from "next/font/local";
 import "@/app/globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -21,6 +22,20 @@ const dmSans = DM_Sans({
 const outfit = Outfit({
   variable: "--font-outfit",
   subsets: ["latin"],
+});
+
+// Letras del título principal, como en el logo. Anton y Kaushan Script (licencia OFL)
+// recortadas al alfabeto español para que carguen al instante.
+const anton = localFont({
+  src: "../fonts/anton-es.woff2",
+  variable: "--font-anton",
+  weight: "400",
+});
+
+const kaushan = localFont({
+  src: "../fonts/kaushan-script-es.woff2",
+  variable: "--font-kaushan",
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -92,7 +107,7 @@ export default async function RootLayout({
   ]);
 
   return (
-    <html lang="es" className={`${dmSans.variable} ${outfit.variable}`} suppressHydrationWarning>
+    <html lang="es" className={`${dmSans.variable} ${outfit.variable} ${anton.variable} ${kaushan.variable}`} suppressHydrationWarning>
       <head>
         {/* Previene que Samsung Internet y otros navegadores fuercen su propio modo oscuro */}
         <meta name="color-scheme" content="light dark" />

@@ -33,6 +33,7 @@ function CardRotate({ children, onSendToBack, sensitivity }: CardRotateProps) {
       className="absolute w-full h-full cursor-grab active:cursor-grabbing select-none touch-pan-y"
       style={{ x, rotateY }}
       drag={exit === 0 ? 'x' : false}
+      dragDirectionLock
       dragSnapToOrigin
       dragElastic={0.6}
       dragConstraints={{ left: 0, right: 0 }}
@@ -86,8 +87,10 @@ export default function Stack({ cards, sensitivity = 80 }: StackProps) {
             return (
               <CardRotate key={id} onSendToBack={() => sendToBack(id)} sensitivity={sensitivity}>
                 <m.div
-                  className="rounded-2xl overflow-hidden w-full h-full bg-zinc-800 border border-zinc-700/50 shadow-xl"
-                  style={{ transformOrigin: '90% 90%' }}
+                  // De la tercera carta solo asoma el borde: su foto se carga cuando sube un lugar
+                  className={`rounded-2xl overflow-hidden w-full h-full bg-zinc-800 border border-zinc-700/50 shadow-lg ${depth > 1 ? '[&_img]:hidden' : ''}`}
+                  // Cada carta en su propia capa: al arrastrar se mueve sin volver a dibujarse
+                  style={{ transformOrigin: '90% 90%', willChange: 'transform' }}
                   initial={false}
                   animate={{ rotateZ: depth * 4 + tilt, scale: 1 - (depth + 1) * 0.06 }}
                   transition={cardSpring}

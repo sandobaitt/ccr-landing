@@ -58,7 +58,7 @@ export function ScheduleTicker({ scheduleItems }: ScheduleTickerProps) {
       role="region"
       aria-label="Horarios de la parroquia"
       tabIndex={0}
-      className="marquee w-full bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md relative z-50 overflow-hidden border-b border-zinc-200 dark:border-zinc-800"
+      className="marquee w-full bg-white/95 dark:bg-zinc-950/95 relative z-50 overflow-hidden border-b border-zinc-200 dark:border-zinc-800"
     >
       <div className="marquee-track flex w-max" style={{ '--marquee-time': `${time}s` } as CSSProperties}>
         {Array.from({ length: laps * 2 }, (_, lap) => renderLap(lap))}

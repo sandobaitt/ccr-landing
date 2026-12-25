@@ -25,6 +25,8 @@
 @theme inline {
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-poster: var(--font-anton), Impact, sans-serif;
+  --font-script: var(--font-kaushan), cursive;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

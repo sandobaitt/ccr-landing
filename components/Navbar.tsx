@@ -37,7 +37,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-md transition-colors duration-300">
+      <header className="sticky top-0 z-40 w-full border-b border-zinc-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 md:bg-white/90 md:dark:bg-zinc-950/90 md:backdrop-blur-md transition-colors duration-300">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="font-display font-bold text-xl tracking-tight py-2 text-zinc-900 dark:text-zinc-100" onClick={() => setIsOpen(false)}>
             CCR

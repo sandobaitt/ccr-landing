@@ -77,7 +77,7 @@ export function CommunityGallery() {
       >
         {galleryItems.map(({ image, text }) => (
           <li key={image} className="relative shrink-0 snap-center w-[78vw] max-w-[320px] aspect-[4/5] rounded-3xl overflow-hidden shadow-md bg-zinc-200 dark:bg-zinc-800">
-            <Image src={image} alt={text} fill sizes="(max-width: 420px) 78vw, 320px" className="object-cover" draggable={false} />
+            <Image src={image} alt={text} fill sizes="213px" className="object-cover" draggable={false} />
             <span className="absolute inset-x-0 bottom-0 p-5 pt-16 bg-gradient-to-t from-black/75 to-transparent text-white text-lg font-bold">
               {text}
             </span>

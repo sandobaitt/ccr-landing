@@ -94,6 +94,16 @@
   animation: hero-in 600ms var(--ease-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) both;
 }
 
+/* "Redentor" aparece de izquierda a derecha, como si se escribiera */
+.hero-script {
+  animation: hero-in 500ms ease calc(var(--intro-delay) + var(--i, 0) * 80ms) both;
+}
+
+@keyframes hero-write {
+  from { clip-path: inset(-30% 105% -30% -5%); }
+  to { clip-path: inset(-30% -5% -30% -5%); }
+}
+
 @keyframes orb-drift {
   from { transform: translate(0, 0) scale(1); }
   to { transform: translate(var(--orb-x), var(--orb-y)) scale(1.25); }
@@ -116,26 +126,37 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Mascota: hoja de sprites de 6 columnas x 3 filas                     */
+/* Mascota: --px es lo que mide en pantalla cada píxel del dibujo.       */
+/* La tira tiene una escena por fila; RoamingChrist la desliza cuadro    */
+/* por cuadro con la Web Animations API                                  */
 /* ------------------------------------------------------------------ */
 
-.mascot-sprite {
-  width: 600%;
-  height: 300%;
-  background: url('/jesus-sprite.png') 0 0 / 100% 100% no-repeat;
+.mascot {
+  --px: 2px;
+  pointer-events: none;
+}
+
+.mascot-view {
+  height: 100%;
+  overflow: hidden;
+}
+
+.mascot-strip {
+  height: 100%;
+  background-size: 100% auto;
   image-rendering: pixelated;
+  will-change: transform;
 }
 
-.mascot[data-state='wave'] .mascot-sprite { transform: translate(-16.6667%, -66.6667%); }
-
-@keyframes mascot-walk {
-  from { transform: translate(0, -33.3333%); }
-  to { transform: translate(-100%, -33.3333%); }
-}
-
-@keyframes mascot-wave {
-  0%, 100% { transform: translate(0, -66.6667%); }
-  50% { transform: translate(-16.6667%, -66.6667%); }
+/* Solo responde el cuerpo: lo que tiene alrededor no tapa botones ni enlaces */
+.mascot-body {
+  position: absolute;
+  bottom: 0;
+  left: calc(21 * var(--px));
+  width: calc(22 * var(--px));
+  height: calc(41 * var(--px));
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 /* ------------------------------------------------------------------ */
@@ -190,8 +211,15 @@
     --hero-shift: 16px;
   }
 
-  .hero-orb {
-    animation: orb-drift var(--orb-time) ease-in-out infinite alternate;
+  .hero-script {
+    animation: hero-write 700ms var(--ease-in-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) both;
+  }
+
+  /* En celular quedan quietos: son capas enormes y consumen aunque no se vean */
+  @media (min-width: 768px) {
+    .hero-orb {
+      animation: orb-drift var(--orb-time) ease-in-out infinite alternate;
+    }
   }
 
   /* Tres pulsos para llamar la atención y después se queda quieto */
@@ -218,9 +246,6 @@
   .marquee:focus-visible .marquee-track {
     animation-play-state: paused;
   }
-
-  .mascot[data-state='walk'] .mascot-sprite { animation: mascot-walk 600ms steps(6) infinite; }
-  .mascot[data-state='wave'] .mascot-sprite { animation: mascot-wave 600ms steps(1) infinite; }
 
   .theme-icon {
     animation: theme-icon-in 250ms var(--ease-out);
@@ -258,6 +283,15 @@
       animation: reveal linear both;
       animation-timeline: --reveal-group;
       animation-range: entry calc(var(--i, 0) * 12%) cover calc(20% + var(--i, 0) * 4%);
+    }
+
+    /* En celular solo se animan los títulos y la línea del Camino: cada elemento
+       ligado al scroll ocupa su propia capa en la memoria de video */
+    @media (max-width: 767px) {
+      .reveal:not(h2),
+      .reveal-item {
+        animation: none;
+      }
     }
 
     /* Línea que une las etapas del Camino CCR */

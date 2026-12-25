@@ -30,7 +30,7 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
                 src={item.imageUrl}
                 alt={item.name}
                 fill
-                sizes="(max-width: 768px) 100vw, 400px"
+                sizes="(max-width: 767px) 213px, 384px"
                 className="object-cover pointer-events-none select-none"
                 draggable={false}
               />
@@ -42,12 +42,12 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
               <p className="text-red-400 font-semibold" style={{ textShadow: '0px 1px 3px rgba(0,0,0,0.8)' }}>
                 {item.title}
               </p>
-              <div className="mt-4 flex items-center justify-between">
+              <div className="mt-4 flex items-center justify-between gap-3">
                 <span className="text-xs text-zinc-300 font-medium tracking-wider uppercase">
                   Deslizá para descartar
                 </span>
                 {/* El click sube hasta la carta; como botón también funciona con teclado */}
-                <button type="button" className="text-xs text-white bg-red-600 px-3 py-2 rounded-full font-bold shadow-lg">
+                <button type="button" className="shrink-0 whitespace-nowrap text-xs text-white bg-red-600 px-3 py-2 rounded-full font-bold shadow-lg">
                   Conocelo →
                 </button>
               </div>
@@ -59,12 +59,7 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
   );
 
   return (
-    <section className="scroll-mt-16 py-16 md:py-24 bg-transparent text-zinc-900 dark:text-zinc-100 relative overflow-clip" id="santos">
-      {/* Background Decorativo - Simplificado para rendimiento en móviles (sin mix-blend ni blur masivo) */}
-      <div className="absolute inset-0 z-0 opacity-10 pointer-events-none flex justify-center items-center">
-        <div className="w-[800px] h-[800px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(220,38,38,1) 0%, rgba(220,38,38,0) 70%)' }} />
-      </div>
-
+    <section className="scroll-mt-16 py-16 md:py-24 bg-[radial-gradient(circle_at_center,rgb(220_38_38/0.1),transparent_280px)] md:bg-[radial-gradient(circle_at_center,rgb(220_38_38/0.1),transparent_400px)] text-zinc-900 dark:text-zinc-100 relative overflow-clip" id="santos">
       <div className="container mx-auto px-4 relative z-10">
         <div className="text-center mb-16">
           <SectionTitle
@@ -76,8 +71,9 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
           </p>
         </div>
 
-        {/* Contenedor del Stack interactivo */}
-        <div className="reveal flex justify-center items-center h-[500px] w-full max-w-sm mx-auto">
+        {/* En celular la pila deja margen a los costados para poder desplazar la página.
+            Sin animación de entrada: mover juntas tres cartas con foto traba el scroll. */}
+        <div className="flex justify-center items-center h-[420px] w-[min(300px,78vw)] sm:h-[500px] sm:w-full sm:max-w-sm mx-auto">
           <Stack cards={cards} />
         </div>
       </div>
