@@ -4,7 +4,8 @@ import { useEffect, useRef } from 'react';
 import sheet from '@/public/jesus-sprite.webp';
 import { CLIPS, SHEET, type ClipName } from '@/lib/mascot-clips';
 
-const FIRST_VISIT_DELAY = 2500;
+/** Espera a que termine la intro */
+const START_DELAY = 5400;
 /** Cada medio paso son 4 cuadros y avanza 12 píxeles del dibujo: así los pies no patinan */
 const STEP = 12;
 const STEP_MS = 400;
@@ -239,7 +240,7 @@ export function RoamingChrist() {
     let ready = false;
     place(outside(-1));
     start(async () => {
-      await pause(FIRST_VISIT_DELAY);
+      await pause(START_DELAY);
       const mine = turn;
       const loaded = await load().then(() => true, () => false);
       if (!loaded || mine !== turn) return; // sin conexión no hay mascota, y no pasa nada

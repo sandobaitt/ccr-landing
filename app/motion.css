@@ -16,26 +16,21 @@
 
 :root {
   /* Lo que espera el hero mientras se ve la intro */
-  --intro-delay: 1.2s;
+  --intro-delay: 4.4s;
 }
 
-:root[data-intro='seen'],
 :root[data-intro='skip'] {
   --intro-delay: 0s;
 }
 
 /* ------------------------------------------------------------------ */
-/* Intro: cruz redentorista -> CRISTO (1,5 s, una vez por sesión)       */
+/* Intro: cruz redentorista -> CRISTO (4,7 s, en cada carga)            */
 /* ------------------------------------------------------------------ */
 
 /* Oculta por defecto (clase hidden): si este CSS faltara, la intro no tapa el sitio */
 .intro {
   display: flex;
-  animation: intro-out 250ms ease 1.25s both;
-}
-
-:root[data-intro='seen'] .intro {
-  display: none;
+  animation: intro-out 1ms linear 4.8s both;
 }
 
 :root[data-intro='skip'] .intro {
@@ -47,33 +42,67 @@
   to { opacity: 0; visibility: hidden; }
 }
 
-.intro-symbols { animation: intro-symbols 800ms ease both; }
-.intro-cross { animation: intro-cross 400ms var(--ease-in-out) 600ms both; }
+.intro {
+  --gap: 0.15em; /* lo que sobra a cada lado de la T: (ancho de la cruz - ancho de la T) / 2 */
+}
+
+/* La luz: crece con la cruz y gira apenas */
+.intro-glow {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-orange-300) 38%, transparent), color-mix(in srgb, var(--color-rose-300) 16%, transparent) 45%, transparent 75%);
+  animation: intro-glow 1.6s var(--ease-out) both;
+}
+
+.dark .intro-glow { filter: brightness(0.45); }
+
+.intro-rays {
+  background: repeating-conic-gradient(color-mix(in srgb, var(--color-amber-400) 20%, transparent) 0deg 5deg, transparent 9deg 18deg);
+  mask-image: radial-gradient(closest-side, transparent 18%, black 34%, transparent 82%);
+  animation: intro-rays 4.5s linear both;
+}
+
+/* Cruz */
 .intro-bar { transform-box: fill-box; }
-.intro-bar-y { transform-origin: top; animation: intro-bar-y 450ms var(--ease-out) both; }
-.intro-bar-x { transform-origin: center; animation: intro-bar-x 350ms var(--ease-out) both; }
-.intro-word { animation: intro-word 400ms var(--ease-in-out) 600ms both; }
-.intro-letters { animation: intro-letters 350ms var(--ease-out) 700ms both; }
-.intro-line { animation: intro-letters 350ms var(--ease-out) both; }
+.intro-bar-y { transform-origin: top; animation: intro-bar-y 750ms var(--ease-out) both; }
+.intro-bar-x { transform-origin: center; animation: intro-bar-x 600ms var(--ease-out) both; }
+.intro-cross { animation: intro-cross 850ms var(--ease-in-out) 2.1s both, intro-symbols 250ms ease 4.3s forwards; }
+.intro-word { animation: intro-word 850ms var(--ease-in-out) 2.1s both; }
 
-@keyframes intro-symbols {
-  0% { opacity: 0; }
-  30%, 65% { opacity: 1; }
-  100% { opacity: 0; }
-}
+/* Símbolos: entra cada uno, salen todos */
+.intro-symbol { animation: intro-rise 700ms var(--ease-out) both; }
+.intro-symbols { animation: intro-symbols 300ms ease 2.05s both; }
 
-@keyframes intro-cross {
-  from { transform: translateY(-10px) scale(1.3); }
-  to { transform: translateY(4px) scale(0.55); }
-}
+/* Nombre */
+.intro-letter { animation: intro-rise 600ms var(--ease-out) both; }
+.intro-line { animation: intro-rise 600ms var(--ease-out) both; }
+.intro-write { animation: hero-write 750ms var(--ease-in-out) 2.95s both; }
+.intro-tagline { animation: intro-rise 600ms var(--ease-out) 3.3s both, intro-symbols 200ms ease 3.95s forwards; }
 
+/* Salida: el nombre viaja hasta el título del hero (BrandLoader calcula dónde está),
+   las letras se juntan y la cruz deja su lugar a la T */
+.intro-backdrop { animation: intro-symbols 550ms ease 4.05s both; }
+.intro-stage { animation: intro-stage 650ms var(--ease-in-out) 4s both, intro-symbols 120ms linear 4.68s forwards; }
+.intro-close { animation: intro-close 650ms var(--ease-in-out) 4s both; }
+.intro-t { animation: hero-appear 250ms ease 4.25s both; }
+
+@keyframes intro-glow { from { opacity: 0; transform: scale(0.6); } }
+@keyframes intro-rays { from { transform: rotate(-12deg); } to { transform: rotate(6deg); } }
 @keyframes intro-bar-y { from { transform: scaleY(0); } }
 @keyframes intro-bar-x { from { transform: scaleX(0); } }
+@keyframes intro-symbols { to { opacity: 0; } }
+@keyframes intro-stage { to { transform: translateY(var(--intro-y, 0)) scale(var(--intro-scale, 1)); } }
+@keyframes intro-close { to { transform: translateX(calc(var(--close) * var(--gap))); } }
+@keyframes hero-appear { from { opacity: 0; } }
+
+/* Se dibuja grande (así nunca se ve borrosa) y termina del tamaño de una letra */
+@keyframes intro-cross {
+  from { transform: none; }
+  to { transform: translateY(0.02em) scale(0.4); }
+}
 
 /* La palabra arranca corrida para que la cruz quede centrada */
-@keyframes intro-word { from { transform: translateX(-0.9em); } }
+@keyframes intro-word { from { transform: translateX(-0.575em); } }
 
-@keyframes intro-letters {
+@keyframes intro-rise {
   from { opacity: 0; transform: translate(var(--from-x, 0), var(--from-y, 0)); }
 }
 
@@ -218,6 +247,11 @@
 
   .hero-script {
     animation: hero-write 700ms var(--ease-in-out) calc(var(--intro-delay) + var(--i, 0) * 80ms) backwards;
+  }
+
+  /* El título ya llega armado desde la intro: aparece justo debajo, sin animarse otra vez */
+  :root:not([data-intro='skip']) h1 :is(.hero-in, .hero-script) {
+    animation: hero-appear 80ms linear 4.62s backwards;
   }
 
   /* En celular quedan quietos: son capas enormes y consumen aunque no se vean */

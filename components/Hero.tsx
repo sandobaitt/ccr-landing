@@ -45,6 +45,7 @@ export function Hero({ retreatInfo }: HeroProps) {
             <span className="font-script normal-case text-[0.38em] -rotate-6 text-fuchsia-600 dark:text-fuchsia-400">con</span>
           </span>{' '}
           <span
+            data-intro-target
             className="hero-in block w-fit mx-auto px-[0.03em] text-transparent bg-clip-text bg-gradient-to-r from-rose-500 via-red-500 to-orange-500"
             style={step(1)}
           >
