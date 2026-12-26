@@ -1,11 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import Image from 'next/image';
 import type { SaintInfo } from '@/types/content';
 import { Modal } from './Modal';
 import { SectionTitle } from './SectionTitle';
-import Stack from './Stack';
 
 interface SaintsGridProps {
   saints: SaintInfo[];
@@ -16,48 +15,10 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
   // Se conserva al cerrar, para que el contenido no desaparezca durante la salida
   const [saint, setSaint] = useState<SaintInfo | null>(null);
 
-  const cards = useMemo(
-    () =>
-      saints.map((item) => {
-        const open = () => {
-          setSaint(item);
-          setIsOpen(true);
-        };
-        return (
-          <div key={item._id || item.id || item.name} className="w-full h-full relative rounded-2xl bg-zinc-800" onClick={open}>
-            {item.imageUrl && (
-              <Image
-                src={item.imageUrl}
-                alt={item.name}
-                fill
-                sizes="(max-width: 767px) 213px, 384px"
-                className="rounded-2xl object-cover pointer-events-none select-none"
-                draggable={false}
-              />
-            )}
-            {/* El degradado da el contraste del texto, sin sombras difuminadas: son caras de dibujar en celulares */}
-            <div className="absolute inset-0 rounded-2xl border border-zinc-700/50 bg-origin-border bg-gradient-to-t from-zinc-950 from-10% via-zinc-950/70 via-35% to-transparent to-70% flex flex-col justify-end p-6">
-              <h3 className="font-bold text-2xl text-white mb-1">
-                {item.name}
-              </h3>
-              <p className="text-red-400 font-semibold">
-                {item.title}
-              </p>
-              <div className="mt-4 flex items-center justify-between gap-3">
-                <span className="text-xs text-zinc-300 font-medium tracking-wider uppercase">
-                  Deslizá para descartar
-                </span>
-                {/* El click sube hasta la carta; como botón también funciona con teclado */}
-                <button type="button" className="shrink-0 whitespace-nowrap text-xs text-white bg-red-600 px-3 py-2 rounded-full font-bold">
-                  Conocelo →
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      }),
-    [saints]
-  );
+  const open = (item: SaintInfo) => {
+    setSaint(item);
+    setIsOpen(true);
+  };
 
   return (
     <section className="scroll-mt-16 py-16 md:py-24 bg-[radial-gradient(circle_at_center,rgb(220_38_38/0.1),transparent_280px)] md:bg-[radial-gradient(circle_at_center,rgb(220_38_38/0.1),transparent_400px)] text-zinc-900 dark:text-zinc-100 relative overflow-clip" id="santos">
@@ -72,10 +33,45 @@ export function SaintsGrid({ saints }: SaintsGridProps) {
           </p>
         </div>
 
-        {/* En celular la pila deja margen a los costados para poder desplazar la página */}
-        <div className="flex justify-center items-center h-[420px] w-[min(300px,78vw)] sm:h-[500px] sm:w-full sm:max-w-sm mx-auto">
-          <Stack cards={cards} />
-        </div>
+        {/* Grilla fija, a propósito: la pila de cartas deslizables trababa los celulares.
+            El primero va destacado; con siete santos cierra justo en 2 y en 5 columnas. */}
+        <ul className="reveal-group mx-auto grid max-w-sm grid-cols-2 gap-3 sm:max-w-xl md:max-w-5xl md:grid-cols-5 md:gap-4">
+          {saints.map((item, i) => {
+            const featured = i === 0;
+            return (
+              <li
+                key={item._id || item.id || item.name}
+                className={`reveal-item ${featured ? 'col-span-2 md:row-span-2' : ''}`}
+                style={{ '--i': Math.min(i, 4) } as CSSProperties}
+              >
+                <button
+                  type="button"
+                  onClick={() => open(item)}
+                  className={`group relative block w-full overflow-hidden rounded-2xl bg-zinc-800 text-left cursor-pointer transition-[scale] duration-[160ms] ease-out active:scale-[0.98] ${featured ? 'aspect-square md:aspect-auto md:h-full' : 'aspect-[3/4]'}`}
+                >
+                  {item.imageUrl && (
+                    <Image
+                      src={item.imageUrl}
+                      alt=""
+                      fill
+                      sizes={featured ? '(max-width: 767px) 213px, 400px' : '(max-width: 767px) 128px, 200px'}
+                      className="object-cover object-top"
+                    />
+                  )}
+                  <span className={`absolute inset-x-0 bottom-0 flex flex-col bg-gradient-to-t from-zinc-950 via-zinc-950/80 via-55% to-transparent ${featured ? 'p-5 pt-24' : 'p-3 pt-16'}`}>
+                    <span className={`font-bold leading-tight text-white ${featured ? 'text-2xl' : 'text-base md:text-sm lg:text-base'}`}>
+                      {item.name}
+                    </span>
+                    {featured && <span className="mt-1 font-semibold text-red-400">{item.title}</span>}
+                    <span className="mt-1.5 text-xs font-bold text-red-300 group-hover:text-white transition-colors">
+                      Conocelo →
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       <Modal open={isOpen} onClose={() => setIsOpen(false)} labelledBy="santo-nombre" className="max-w-2xl">
