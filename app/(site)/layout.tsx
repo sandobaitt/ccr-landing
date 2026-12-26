@@ -114,7 +114,7 @@ export default async function RootLayout({
         {/* Antes de pintar: arrancar arriba al recargar (salvo enlaces a una #sección) y decidir si va la intro */}
         <script dangerouslySetInnerHTML={{ __html: `${scrollScript}${introScript}` }} />
       </head>
-      <body className="relative antialiased min-h-screen bg-ccr-primary text-ccr-foreground flex flex-col font-sans">
+      <body className="antialiased min-h-screen bg-ccr-primary text-ccr-foreground flex flex-col font-sans">
         <BrandLoader />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           {/* Fondo global, tipo marca de agua (ver globals.css) */}
