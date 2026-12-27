@@ -20,7 +20,7 @@ export function NextRetreat({ retreatInfo: nextRetreat, status }: NextRetreatPro
   const ageRange = (
     <>
       <Users className="w-5 h-5 text-ccr-accent mr-2 shrink-0" />
-      <span className="font-medium">¡Si tenés entre {nextRetreat.minAge} y {nextRetreat.maxAge} años, si o si es para vos!</span>
+      <span className="font-medium">¡Si tenés entre {nextRetreat.minAge} y {nextRetreat.maxAge} años, sí o sí es para vos!</span>
     </>
   );
 
@@ -31,7 +31,7 @@ export function NextRetreat({ retreatInfo: nextRetreat, status }: NextRetreatPro
       <div className="max-w-4xl mx-auto px-6 relative z-10">
         <SectionTitle
           title={isPast ? 'Próximo Retiro' : `Próximo Retiro: ${nextRetreat.name}`}
-          subtitle="Animate a vivir un finde totalmente distinto. Cristo, los cordis y los jovenes te esperamos !!"
+          subtitle="Animate y dejate sorprender porque vas a vivir el mejor retiro de tu vida"
           align="center"
         />
 
@@ -53,7 +53,7 @@ export function NextRetreat({ retreatInfo: nextRetreat, status }: NextRetreatPro
                   <h3 className="text-xl font-bold mb-6 flex items-center justify-center">
                     <Clock className="w-6 h-6 text-red-500 mr-2 shrink-0" />
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-500 to-orange-500">
-                      Falta cada vez mas pocoooo
+                      Falta cada vez más pocoooo
                     </span>
                   </h3>
 

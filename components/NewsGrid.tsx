@@ -25,7 +25,7 @@ export function NewsGrid({ newsItems }: NewsGridProps) {
       <div className="max-w-5xl mx-auto">
         <SectionTitle
           title="Novedades"
-          subtitle="¡No te pierdas de nada! Enterate de todos nuestros retiros, recorridas y eventos."
+          subtitle="No te podes perder de nada, lo mejor de esto es que siempre hay mas actividades"
         />
 
         <CommunityGallery />

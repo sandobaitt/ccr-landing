@@ -77,14 +77,14 @@ export const coordinators: CoordinatorInfo[] = [
     name: 'Mateo Gallardo',
     role: 'Coordinador General',
     phone: '+5493624238806',
-    whatsappMsg: '¡Hola Mateo! Quería consultarte sobre el grupo de jovenes redentoristas CCR.',
+    whatsappMsg: '¡Hola Mateo! Quería consultarte sobre el grupo de jóvenes redentoristas CCR.',
   },
   {
     id: 'coord-2',
     name: 'Santino Diaz Oddone',
     role: 'Coordinador',
     phone: '+5493624894521',
-    whatsappMsg: '¡Hola Santino! Quería consultarte sobre el grupo de jovenes redentoristas CCR.',
+    whatsappMsg: '¡Hola Santino! Quería consultarte sobre el grupo de jóvenes redentoristas CCR.',
   },
 ];
 

@@ -67,7 +67,7 @@ export function Hero({ retreatInfo }: HeroProps) {
           className="hero-in max-w-2xl text-lg sm:text-xl md:text-2xl text-zinc-700 dark:text-zinc-300 leading-relaxed font-medium text-pretty"
           style={step(4)}
         >
-          ¡Sumate a la mejor comunidad, crecer en espiritualidad y a ponerte en acción para llevar el amor de Cristo a todos lados!
+          Sumate a la mejor comunidad!! Siempre sos mas que bienvenido...
         </p>
 
         <div

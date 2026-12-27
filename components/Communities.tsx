@@ -19,21 +19,21 @@ const iconMap: Record<string, ElementType> = {
 const stages = [
   {
     title: 'Pre-Crecer',
-    description: '¡El primer llamado! Nos preparamos a full y salimos a buscar a mas jóvenes para invitarlos a vivir algo único',
+    description: 'El primer llamado. Aca o te trajeron, obligaron, sentiste que tenias que hacerlo, o por el motivo que fuera, pero llegaste aca gracias a Dios!',
     icon: UserPlus,
     color: 'text-zinc-700 dark:text-zinc-200',
     bg: 'bg-ccr-pastel-mint dark:bg-emerald-900/40'
   },
   {
     title: 'Crecer',
-    description: 'Tres días para desconectarte de todo y conectarte en serio con Cristo y con vos. Que el Crecer te sorprenda...',
+    description: 'El mejor retiro que vas a conocer. En 3 dias podes conectar de una manera que nunca imaginaste.',
     icon: Flame,
     color: 'text-ccr-accent dark:text-rose-400',
     bg: 'bg-ccr-pastel-rose dark:bg-rose-900/40'
   },
   {
     title: 'Post-Crecer',
-    description: 'El famoso cuarto dia. Seguimos yendo a la parro para seguir formándonos, sirviendo y creciendo en grupo',
+    description: 'El famoso cuarto dia. De aca en adelante perseverar va a ser eleccion propia (vas a querer hacerlo)',
     icon: Users,
     color: 'text-zinc-800 dark:text-zinc-200',
     bg: 'bg-ccr-pastel-blue dark:bg-sky-900/40'
@@ -52,7 +52,7 @@ export function Communities({ communities }: CommunitiesProps) {
       <div className="max-w-6xl mx-auto px-6 relative z-10">
         <SectionTitle
           title="El Camino CCR"
-          subtitle="De esta manera vivimos y compartimos nuestra fe, PASO a PASO"
+          subtitle="El caminito que toda persona recorre."
         />
 
         {/* Etapas del Retiro (Timeline) */}
@@ -88,7 +88,7 @@ export function Communities({ communities }: CommunitiesProps) {
         <div className="mt-24 pt-8">
           <SectionTitle title="Comunidades de Perseverancia">
             <p className="text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto text-balance">
-              Despues del Crecer la variedad de espacios para compartir son tremendos. Siempre abiertos a todo tipo de talentos y ganas de perseverar. Siempre hay lugar para uno mas...
+              Después del Crecer la variedad de espacios para compartir son tremendos. Siempre abiertos a todo tipo de talentos y ganas de perseverar. Siempre hay lugar para uno más...
             </p>
           </SectionTitle>
 
